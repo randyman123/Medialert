@@ -13,6 +13,25 @@ services:
     volumes:
       - mysql_data:/var/lib/mysql
 
+  # SIMULACION EDUCATIVA, NO ES RDS REAL. LocalStack Community no implementa
+  # el servicio RDS (confirmado: la API devuelve "not yet implemented or pro
+  # feature"). Este contenedor solo deja sentir el unico cambio que TypeORM
+  # ve al migrar a RDS real: un DB_HOST/DB_PORT distinto. No modela VPC,
+  # Security Groups, TLS obligatorio, ni el tiempo real de aprovisionamiento.
+  mysql-rds-sim:
+    image: mysql:8.0
+    container_name: medialert-mysql-rds-sim
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpass
+      MYSQL_DATABASE: medialert
+      MYSQL_USER: medialert_user
+      MYSQL_PASSWORD: medialert_pass
+    ports:
+      - '3308:3306'
+    volumes:
+      - mysql_rds_sim_data:/var/lib/mysql
+
   localstack:
     image: localstack/localstack:3.8.1
     container_name: medialert-localstack
@@ -20,7 +39,7 @@ services:
     ports:
       - '4566:4566'
     environment:
-      SERVICES: s3
+      SERVICES: s3,sqs,iam,dynamodb,lambda,logs,cloudwatch,sns,ses,apigateway
       AWS_DEFAULT_REGION: us-east-1
       DEBUG: 0
       PERSISTENCE: 1
@@ -37,4 +56,5 @@ services:
 
 volumes:
   mysql_data:
+  mysql_rds_sim_data:
   localstack_data:

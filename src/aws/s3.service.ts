@@ -53,7 +53,7 @@ export class S3Service {
     requestedKey?: string,
   ): Promise<S3UploadResult> {
     if (!file || !file.buffer || file.size === 0) {
-      throw new BadRequestException('Debes adjuntar un archivo válido');
+      throw new BadRequestException('Debes adjuntar un archivo valido');
     }
 
     const key = this.buildObjectKey(file.originalname, requestedKey);
@@ -99,7 +99,7 @@ export class S3Service {
   }
 
   async getFile(key: string): Promise<S3FileContent> {
-    const normalizedKey = this.normalizeRequestedKey(key);
+    const normalizedKey = this.normalizeObjectKey(key);
 
     try {
       const response = await this.client.send(
@@ -129,7 +129,7 @@ export class S3Service {
   }
 
   async deleteFile(key: string): Promise<{ deleted: true; key: string }> {
-    const normalizedKey = this.normalizeRequestedKey(key);
+    const normalizedKey = this.normalizeObjectKey(key);
 
     try {
       await this.client.send(
@@ -172,27 +172,32 @@ export class S3Service {
 
   private buildObjectKey(originalname: string, requestedKey?: string): string {
     const preferredKey = requestedKey?.trim();
-    const baseName = preferredKey || originalname;
-    const sanitizedName = this.normalizeRequestedKey(baseName);
 
     if (preferredKey) {
-      return sanitizedName;
+      return this.normalizeObjectKey(preferredKey);
     }
 
-    return `${Date.now()}-${sanitizedName}`;
+    return this.normalizeObjectKey(`${Date.now()}-${originalname}`);
   }
 
-  private normalizeRequestedKey(key: string): string {
-    const trimmedKey = key.trim();
+  private normalizeObjectKey(key: string): string {
+    const segments = key
+      .split('/')
+      .map((segment) => segment.trim())
+      .filter(Boolean)
+      .map((segment) =>
+        segment
+          .replace(/[^a-zA-Z0-9._-]+/g, '-')
+          .replace(/-+/g, '-')
+          .replace(/^-|-$/g, ''),
+      )
+      .filter(Boolean);
 
-    if (!trimmedKey) {
+    if (segments.length === 0) {
       throw new BadRequestException('La clave del archivo es obligatoria');
     }
 
-    return trimmedKey
-      .replace(/[^a-zA-Z0-9._-]+/g, '-')
-      .replace(/-+/g, '-')
-      .replace(/^-|-$/g, '');
+    return segments.join('/');
   }
 
   private async toBuffer(

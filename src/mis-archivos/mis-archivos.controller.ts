@@ -1,4 +1,5 @@
 import {
+  Body,
   Controller,
   Delete,
   Get,
@@ -11,7 +12,6 @@ import {
   UploadedFile,
   UseGuards,
   UseInterceptors,
-  Body,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -22,16 +22,16 @@ import {
   ApiProduces,
   ApiTags,
 } from '@nestjs/swagger';
-import { FileInterceptor } from '@nestjs/platform-express';
-import { createReadStream } from 'fs';
 import type { Response } from 'express';
 import { JwtGuard, JwtUsuario } from '../autenticacion/jwt.guard';
 import { Roles } from '../autenticacion/roles.decorator';
 import { RolesGuard } from '../autenticacion/roles.guard';
+import type { UploadedBinaryFile } from '../aws/interfaces/uploaded-binary-file.interface';
 import { RolUsuario } from '../usuarios/rol-usuario.enum';
 import { SubirMiArchivoDto } from './dto/subir-mi-archivo.dto';
 import { misArchivosMulterOptions } from './mis-archivos.storage';
 import { MisArchivosService } from './mis-archivos.service';
+import { FileInterceptor } from '@nestjs/platform-express';
 
 @ApiTags('mis-archivos')
 @ApiBearerAuth()
@@ -63,14 +63,7 @@ export class MisArchivosController {
   @UseInterceptors(FileInterceptor('archivo', misArchivosMulterOptions))
   subir(
     @Body() dto: SubirMiArchivoDto,
-    @UploadedFile()
-    file: {
-      originalname: string;
-      filename: string;
-      path: string;
-      mimetype: string;
-      size: number;
-    },
+    @UploadedFile() file: UploadedBinaryFile,
     @Req() req: { usuario: JwtUsuario },
   ) {
     return this.misArchivosService.subir(dto, file, req.usuario);
@@ -112,7 +105,7 @@ export class MisArchivosController {
       `attachment; filename="${encodeURIComponent(archivo.nombreOriginal)}"`,
     );
 
-    return new StreamableFile(createReadStream(archivo.rutaAbsoluta));
+    return new StreamableFile(archivo.body);
   }
 
   @Get(':id')

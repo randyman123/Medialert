@@ -1,12 +1,10 @@
 import { Module } from '@nestjs/common';
-import { ConfigModule } from '@nestjs/config';
-import { S3Controller } from './s3.controller';
 import { S3Service } from './s3.service';
+import { SqsService } from './sqs.service';
+import { SqsConsumerService } from './sqs-consumer.service';
 
 @Module({
-  imports: [ConfigModule],
-  controllers: [S3Controller],
-  providers: [S3Service],
-  exports: [S3Service],
+  providers: [S3Service, SqsService, SqsConsumerService],
+  exports: [S3Service, SqsService],
 })
 export class AwsModule {}
