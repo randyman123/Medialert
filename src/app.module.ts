@@ -19,6 +19,8 @@ import { MisArchivosModule } from './mis-archivos/mis-archivos.module';
 import { TelemedicinaModule } from './telemedicina/telemedicina.module';
 import { PastilleroModule } from './pastillero/pastillero.module';
 import { AwsModule } from './aws/aws.module';
+import { AppController } from './app.controller';
+import { AppService } from './app.service';
 
 @Module({
   imports: [
@@ -57,5 +59,7 @@ import { AwsModule } from './aws/aws.module';
     PastilleroModule,
     AwsModule,
   ],
+  controllers: [AppController],
+  providers: [AppService],
 })
 export class AppModule {}

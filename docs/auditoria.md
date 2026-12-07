@@ -1,0 +1,157 @@
+# MediAlert: auditoría técnica (2026-12-03)
+
+## 1. Mapa real de la arquitectura
+
+**Backend (NestJS 11 + TypeORM + MySQL)**, módulos registrados en `src/app.module.ts`:
+
+| Módulo | Qué hace | Protección real |
+|---|---|---|
+| `autenticacion` | registro/login, firma JWT (`jsonwebtoken` a mano, no `@nestjs/jwt`) | público (correcto) |
+| `usuarios` | entidad + servicio; **controller vacío** | — |
+| `pacientes` | listar / obtener paciente | ❌ **sin guard** |
+| `centros-medicos` | CRUD | ❌ **sin guard (POST/PATCH/DELETE públicos)** |
+| `especialidades`, `medicos` | catálogo + disponibilidad | GET públicos; POST/DELETE ADMIN/RECEPCION |
+| `bloques-horarios` | agenda de bloques | POST protegido; ❌ **DELETE público** |
+| `agenda` | agenda por médico/fecha | público |
+| `reservas` | reserva presencial con `pessimistic_write` | JWT a nivel de clase; ❌ `GET /reservas` sin `@Roles` |
+| `telemedicina` (+ `video/` mock/Daily) | reserva remota, salas | reservar = PACIENTE |
+| `pastillero` (+ scheduler `@Cron` cada minuto) | medicamentos y recordatorios | PACIENTE |
+| `notificaciones/whatsapp` | proveedores mock/Twilio/Meta | interno |
+| `mis-archivos` | archivos clínicos en **disco local** (`multer diskStorage`) | PACIENTE / ADMIN / RECEPCION |
+| `auditoria` | listener de eventos (`EventEmitter2`) → tabla MySQL | ADMIN/RECEPCION |
+| `seed` | seed demo; `POST /seed/bootstrap` público si `SEED_BOOTSTRAP_ENABLED=true` | ver §2 |
+| `aws` | `S3Service` + `S3Controller` (`/s3/*`) contra LocalStack | ADMIN/RECEPCION |
+
+Los guards **no son globales** (no hay `APP_GUARD`): cada controller debe acordarse de `@UseGuards(JwtGuard, RolesGuard)`. Ahí se originan los huecos de la tabla.
+
+**Frontend (React 19 + Vite 8 + axios + react-router 7)**: páginas por rol, JWT en `localStorage`, `VITE_API_URL`, `vercel.json` con rewrite SPA. Sin tests.
+
+**Infra local**: `docker-compose.yml` levanta MySQL 8 (puerto 3307) y LocalStack 3.8.1 (solo S3) + `localstack/init/01-create-s3.sh`.
+
+### Diferencias con la descripción
+1. **Roles**: el enum tiene **4** (`ADMIN`, `RECEPCION`, `MEDICO`, `PACIENTE`). `MEDICO` no se usa en ningún guard del backend.
+2. **"Módulo event-driven/serverless (S3, SQS, Lambda, SNS, DynamoDB)"**: **no está en `main`.** En `main` solo hay un CRUD S3 independiente para staff. `mis-archivos` sigue usando disco local. SQS/Lambda/SNS/DynamoDB existen únicamente en `wip/mis-archivos-s3`, sin mergear.
+3. **"Control de acceso por roles con Guards"**: es parcial. Hay endpoints sensibles sin guard (ver §2).
+4. **Bloqueo pesimista**: ✅ real en `reservas.service.ts` (crear y cancelar, dentro de `dataSource.transaction`).
+5. **Seeds**: ✅ reales (`seed.service.ts`, 580 líneas). Solo para demo.
+6. **Swagger**: ✅ en `/api`, pero **expuesto también en producción**.
+7. **Tests**: el README habla de pruebas, pero la suite falla (ver §4).
+
+## 2. Seguridad
+
+### Secretos y `.env`
+- `.env` **está en `.gitignore`** (`.gitignore:39`; también cubre `frontend/.env`).
+- **Nunca se subió al repo**: revisé el árbol de todos los commits de todas las ramas y ningún `.env` aparece. Solo se versionan `.env.example`, `frontend/.env.example` y `src/.env.example`. Este último está duplicado y sobra.
+- **No hay claves de proveedores reales en el código** (busqué patrones AKIA, tokens, apiKey y passwords literales).
+- Sí hay **credenciales de desarrollo en texto plano versionadas**:
+  - `docker-compose.yml`: contraseñas de MySQL (root y app). Son aceptables para local, pero no las reutilices en Railway.
+  - `seed.service.ts`: los usuarios demo ADMIN, RECEPCION y PACIENTE tienen contraseña fija y débil. **Si el seed se ejecutó en producción, existe un ADMIN con contraseña conocida públicamente.**
+  - En `wip`: las Lambdas y `SqsService` usan `'test'` como fallback de credenciales.
+
+### Autorización (lo más grave)
+| Sev. | Hallazgo | Dónde |
+|---|---|---|
+| 🔴 Crítico | `GET /pacientes` y `GET /pacientes/:id` son públicos y devuelven pacientes con su relación `usuario` (nombre, correo, etc.). Cualquiera puede extraer datos de salud/PII paginando. | `src/pacientes/pacientes.controller.ts` |
+| 🔴 Crítico | `POST/PATCH/DELETE /centros-medicos` sin autenticación. | `src/centros-medicos/centros-medicos.controller.ts` |
+| 🔴 Crítico | `DELETE /bloques-horarios/:id` sin autenticación: cualquiera puede borrar la agenda. | `src/bloques-horarios/bloques-horarios.controller.ts:80` |
+| 🟠 Alto | `GET /reservas` no tiene `@Roles`, así que **un PACIENTE ve todas las reservas** de todos los pacientes. | `src/reservas/reservas.controller.ts:39` |
+| 🟠 Alto | Contraseñas demo conocidas, más `POST /seed/bootstrap` público si el flag queda en `true` en Render. | `seed.controller.ts:33` |
+| 🟡 Medio | El PACIENTE puede enviar `linkTelemedicina` arbitrario en el DTO, lo que permite inyectar un link de phishing que verá el staff. | `telemedicina/dto/crear-reserva-telemedicina.dto.ts:22` |
+| 🟡 Medio | Login sin rate limiting ni bloqueo; contraseña mínima de 6 caracteres. | `autenticacion` |
+| 🟡 Medio | El JWT vive en `localStorage` (riesgo XSS), sin refresh ni revocación; `activo=false` no invalida tokens ya emitidos. | `frontend/src/services/token.service.ts` |
+| 🟢 Bajo | El rol del JWT se castea sin validarlo contra el enum. | `jwt.guard.ts` |
+
+### Validación de DTOs
+- ✅ `ValidationPipe` global con `whitelist + forbidNonWhitelisted + transform`.
+- ❌ Varios controllers leen `@Query`/`@Param` como `string` y hacen `Number(...)` sin pipe (`agenda`, `bloques-horarios.listar`, `centros-medicos`). Eso produce `NaN` en queries. Hay que usar `ParseIntPipe` o DTOs de query.
+- `limite` de paginación: comprobar que `PaginacionDto` tenga `@Max`; si no, un cliente puede pedir `limite=100000`.
+- Subida de archivos: el MIME se valida con el `mimetype` que declara el cliente, no con magic bytes. `S3Controller` no fija `limits.fileSize`.
+
+### CORS / HTTP
+- ✅ Usa una allowlist con `CORS_ORIGINS` y añade siempre los orígenes de localhost, **también en producción** (riesgo bajo, pero innecesario).
+- Un origen rechazado lanza `Error`, lo que produce un 500 en vez de un rechazo limpio.
+- Falta `helmet` y `trust proxy` (Render está detrás de un proxy).
+- Swagger público en producción.
+
+## 3. Calidad de código y deuda técnica
+- **`synchronize: true` en todos los entornos, producción incluida** (`app.module.ts:37`). Es la deuda más peligrosa: un cambio de entidad puede borrar columnas en Railway. No hay migraciones.
+- Guards no globales, lo que obliga a recordar `@UseGuards` en cada controller (causa directa de §2).
+- **Lint**: `eslint src` da **98 errores y 8 warnings** (la mayoría prettier y `require-await`). `npm run lint` usa `--fix` y no sirve para CI.
+- **Typecheck**: el backend pasa con `tsconfig.build.json`. El `tsconfig.json` raíz no excluye `frontend/`, así que `tsc -p tsconfig.json` falla con errores del frontend. El frontend pasa `tsc` y `eslint`.
+- Imports absolutos `from 'src/...'` mezclados con relativos (`reservas.service.ts`, `auditoria.listener.ts`, `bloques-horarios.module.ts`, `medicos.module.ts`). Funcionan gracias al rewrite de Nest CLI, pero son frágiles.
+- Estados como strings mágicos (`'DISPONIBLE'`, `'RESERVADO'`, `'CANCELADA'`) en vez de enums.
+- JWT implementado a mano en vez de con `@nestjs/jwt`/Passport (funciona, pero es código propio que mantener).
+- `UsuariosController` vacío; `MEDICO` sin uso; `src/.env.example` duplicado; `medialert.zip` (9 bytes) versionado; `dist/` y `build/` sin versionar (✅).
+- Mezcla de idiomas en nombres (`S3Service.uploadFile` frente a `MisArchivosService.subir`).
+- El scheduler del pastillero corre `EVERY_MINUTE` en el proceso web.
+
+## 4. Tests
+
+| Comando | Resultado hoy |
+|---|---|
+| `npm test` (`jest`, `rootDir: src`) | ❌ **20 de 22 suites fallan** (18/20 tests). Solo pasan `app.controller.spec` y `usuarios.controller.spec`. |
+| `npm run test:cov` | Statements **20.2%**, Lines 18.5%, Functions **2.7%** |
+| `npm run test:e2e` | No ejecutado: arranca el `AppModule` completo, que requiere MySQL y las variables `AWS_*`. Solo prueba `GET /`. |
+| Frontend | Sin script de test ni tests. |
+
+**Causa**: los specs son los generados por `nest g` ("should be defined") y nunca se les añadieron mocks (`getRepositoryToken`, `ConfigService`, `DataSource`). No hay ningún test de lógica real.
+
+**Qué falta, por prioridad**:
+1. Arreglar o borrar los 20 specs vacíos.
+2. Tests unitarios de `ReservasService` (bloque no disponible, modalidad incorrecta, cancelar reserva ajena).
+3. Tests de `JwtGuard`/`RolesGuard`.
+4. Un e2e de autorización que recorra todas las rutas y verifique 401/403. Este test habría detectado los huecos de §2.
+5. Un test de concurrencia de reserva contra MySQL real (docker): dos reservas simultáneas del mismo bloque y que solo una gane.
+
+## 5. Riesgos del despliegue (Vercel + Render + Railway)
+1. 🔴 **El arranque en Render depende de las variables AWS.** `AwsModule` ya está en `main`/`origin/main` y `S3Service` lanza un error en el constructor si faltan `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` o `AWS_S3_BUCKET`. Si Render despliega `main` automáticamente sin esas variables, **el backend no arranca**. Hay que revisarlo en el panel de Render; desde el repo no se puede confirmar.
+2. 🔴 `synchronize: true` contra la base MySQL de Railway (ver §3).
+3. 🟠 **Archivos clínicos en disco efímero de Render.** `mis-archivos` en `main` guarda en `storage/`. Sin un disco persistente (`STORAGE_BASE_DIR`), los archivos se pierden en cada deploy o reinicio, mientras la base sigue apuntando a ellos.
+4. 🟠 En el plan gratuito, Render duerme el servicio, así que el `@Cron` del pastillero no se ejecuta y los recordatorios no salen. Además hay cold starts de unos 30–50 s en la primera petición desde Vercel.
+5. 🟠 Seed demo y Swagger en producción (ver §2).
+6. 🟡 No hay pipeline de CI (no existe `.github/workflows`): se despliega sin pasar tests ni lint.
+7. 🟡 Railway: confirmar backups y que la conexión use TLS. TypeORM no configura `ssl`.
+8. 🟡 `VITE_API_URL` se fija en build time: si cambia la URL de Render, hay que volver a desplegar en Vercel.
+
+## 6. Mejoras priorizadas (sin sobreingeniería)
+1. **Cerrar la autorización**: `JwtGuard` y `RolesGuard` como `APP_GUARD` globales, `@Public()` explícito en login, registro y catálogos GET, y roles en `pacientes`, `centros-medicos`, `bloques-horarios` DELETE y `GET /reservas`.
+2. **Verificar producción**: variables AWS en Render, `SEED_BOOTSTRAP_ENABLED=false` y cambiar o eliminar los usuarios demo si existen.
+3. **`synchronize: false` en producción** y primera migración TypeORM generada del esquema actual.
+4. Quitar `linkTelemedicina` del DTO del paciente; usar `ParseIntPipe` y DTOs de query; `@Max` en `limite`.
+5. `helmet`, `@nestjs/throttler` en login, Swagger solo fuera de producción, orígenes de localhost solo en desarrollo.
+6. Tests: arreglar los specs, un e2e de autorización y los unitarios de reservas.
+7. CI mínimo con GitHub Actions: `lint` (sin `--fix`), `tsc`, `jest`.
+8. Hacer `AwsModule` tolerante: si falta la configuración, no romper el arranque y avisar con log, o cargarlo solo con un flag.
+9. Limpieza: `medialert.zip`, `src/.env.example`, `UsuariosController` vacío, imports `src/`, enums de estado y excluir `frontend` en el `tsconfig` raíz.
+
+## 7. Ruta recomendada por fases
+- **Fase 0: estabilizar producción (horas).** Comprobar las variables de Render, el seed y las contraseñas demo, y desactivar Swagger en producción. *Razón: hoy hay datos de pacientes expuestos y un posible deploy roto; nada más importa antes.*
+- **Fase 1: autorización y validación (1–2 días).** Guards globales, roles, DTOs y pipes, `linkTelemedicina`. Incluye el e2e de autorización. *Razón: es el agujero de seguridad real y el test evita regresiones.*
+- **Fase 2: base de calidad (2–3 días).** Arreglar specs, tests de reservas y guards, lint limpio y CI. *Razón: sin red de seguridad, cualquier refactor posterior (migraciones, S3) es arriesgado.*
+- **Fase 3: datos (1–2 días).** Migraciones y `synchronize: false`. *Razón: hay que hacerlo antes de cambiar entidades para S3 o SQS, o el próximo cambio de esquema puede dañar Railway.*
+- **Fase 4: almacenamiento de archivos (2–4 días).** Mergear la parte S3 de `wip` (mis-archivos → S3, `memoryStorage`, fallback legado), corregida según §8, con un bucket S3 real o compatible en producción. *Razón: soluciona la pérdida de archivos en el disco efímero de Render; es el valor real para el usuario.*
+- **Fase 5: event-driven (opcional, portafolio).** SQS → Lambda → DynamoDB/SNS, primero solo en LocalStack y documentado como demo. *Razón: aporta al portafolio, pero no lo necesita la app en producción; mantenerlo desacoplado evita romper el core.*
+
+## 8. Rama `wip/mis-archivos-s3` (1 commit, `611545b`, +1461/−211, 27 archivos)
+
+**Qué hace**
+- `mis-archivos` pasa de disco a S3: `memoryStorage`, clave `pacientes/{id}/{uuid}-{nombre}`, fallback de lectura y borrado para archivos locales antiguos, y rollback del objeto S3 si falla el guardado en la base.
+- `S3Controller` sale de `AwsModule` (bien: se reduce superficie), pero el archivo `s3.controller.ts` queda huérfano.
+- `SqsService` publica `ARCHIVO_CLINICO_SUBIDO` tras subir el archivo (si falla, solo registra un warning). `SqsConsumerService` queda como polling desactivado por flag.
+- Lambdas `procesar-archivo` (SQS → DynamoDB + SNS, con `batchItemFailures`) y `consultar-auditoria` (API Gateway → DynamoDB).
+- Scripts de LocalStack para SQS, DLQ, IAM, DynamoDB, CloudWatch alarm, SNS y API Gateway, y scripts de deploy de las Lambdas.
+- Un contenedor `mysql-rds-sim` (simulación educativa de RDS) y `enableShutdownHooks()`.
+
+**Estado**: WIP sin tests, sin mergear y no probado en producción.
+
+**Riesgos y bugs detectados**
+1. 🔴 **Desajuste de tipos SQS → DynamoDB**: `archivoId` y `pacienteId` se envían como `number` (ids de MySQL), mientras la interfaz los declara `string` y la Lambda escribe `{ S: mensaje.archivoId }`. DynamoDB rechazará el `PutItem`, así que cada mensaje acabará en reintentos y en la DLQ. Hay que convertirlos con `String(...)` en el productor o validar en la Lambda. *(Deducido del código; conviene confirmarlo en LocalStack.)*
+2. 🟠 Las Lambdas pasan `accessKeyId/secretAccessKey` explícitos sin `sessionToken`. En AWS real, dentro de Lambda, eso rompe las credenciales temporales del rol. Hay que usar la cadena por defecto del SDK. Además, las Lambdas usan `AWS_ENDPOINT_URL` y la app usa `AWS_ENDPOINT` (inconsistente).
+3. 🟠 La subida ahora necesita S3 operativo. En Render, sin bucket real, **se rompe la subida de archivos**. Hace falta un plan de despliegue (bucket real con IAM mínimo) antes de mergear.
+4. 🟠 Los archivos existentes en disco no se migran a S3; el fallback de lectura depende de que el disco siga ahí.
+5. 🟡 El buffer en memoria de hasta 10 MB por petición está bien, pero sin límite de concurrencia puede presionar la RAM en Render.
+6. 🟡 La publicación en SQS después del commit en la base no es atómica (sin outbox). Si se pierde el mensaje, solo queda un warning. Para una demo es aceptable, pero hay que documentarlo.
+7. 🟡 Mucho alcance en un solo commit (RDS-sim, API Gateway, CloudWatch). Conviene dividirlo en: (a) mis-archivos→S3, que es mergeable; (b) pipeline event-driven, que es la demo.
+8. 🟢 `SqsConsumerService` es código muerto; `s3.controller.ts` está huérfano; sobran 355 líneas en `package-lock`.
+
+**Recomendación**: hacer cherry-pick solo de la parte de S3 de `mis-archivos` en la Fase 4 (con los arreglos 2 y 3), y dejar SQS/Lambda/SNS/DynamoDB en una rama de demo hasta la Fase 5, con el bug 1 corregido.

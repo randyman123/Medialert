@@ -430,3 +430,31 @@ El proyecto queda listo para publicar si se cumple todo esto:
 - telemedicina lista y reserva correctamente
 - mis archivos funciona con subida, listado y descarga
 - pastillero funciona con CRUD basico del paciente
+
+## 7. Tests Automatizados E2E
+
+Los e2e arrancan la app completa (`AppModule`) contra el MySQL de docker-compose,
+pero en una base separada: `medialert_test`. No tocan la base `medialert` ni AWS real.
+
+Requisito: MySQL de docker-compose corriendo (LocalStack no hace falta).
+
+```bash
+docker compose up -d
+npm run test:e2e
+```
+
+Que pasa al ejecutarlo:
+
+1. `test/global-setup-e2e.ts` entra como root de MySQL, borra y recrea `medialert_test`
+   y da permisos a `medialert_user`. Solo acepta nombres de base que terminen en `_test`.
+2. `test/e2e-env.ts` fija las variables del test por encima del `.env`:
+   base `medialert_test`, credenciales AWS falsas, WhatsApp y video en `mock`,
+   seed desactivado y archivos en una carpeta temporal.
+3. TypeORM (`synchronize: true`) crea las tablas en la base de test al arrancar.
+
+Notas:
+
+- Si cambiaste la contrasena de root de MySQL: `E2E_DB_ROOT_PASS=... npm run test:e2e`.
+- Cada spec e2e debe cerrar la app con `afterAll(() => app.close())`; si no,
+  Jest se queda colgado por la conexion a MySQL y el cron del pastillero.
+- Error `No pude conectar a MySQL`: revisa que `docker compose up -d` este corriendo.
