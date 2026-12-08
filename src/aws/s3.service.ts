@@ -102,6 +102,12 @@ export class S3Service {
   }
 
   async listFiles(): Promise<S3FileSummary[]> {
+    if (!this.client) {
+      throw new ServiceUnavailableException(
+        'El almacenamiento S3 no está disponible en este entorno',
+      );
+    }
+
     const response = await this.client.send(
       new ListObjectsV2Command({
         Bucket: this.bucket,
@@ -125,6 +131,12 @@ export class S3Service {
   }
 
   async getFile(key: string): Promise<S3FileContent> {
+    if (!this.client) {
+      throw new ServiceUnavailableException(
+        'El almacenamiento S3 no está disponible en este entorno',
+      );
+    }
+
     const normalizedKey = this.normalizeRequestedKey(key);
 
     try {
@@ -155,6 +167,12 @@ export class S3Service {
   }
 
   async deleteFile(key: string): Promise<{ deleted: true; key: string }> {
+    if (!this.client) {
+      throw new ServiceUnavailableException(
+        'El almacenamiento S3 no está disponible en este entorno',
+      );
+    }
+
     const normalizedKey = this.normalizeRequestedKey(key);
 
     try {
