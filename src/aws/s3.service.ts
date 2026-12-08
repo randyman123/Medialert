@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Injectable,
   InternalServerErrorException,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -27,6 +28,7 @@ interface S3LikeError {
 
 @Injectable()
 export class S3Service {
+  private readonly logger = new Logger(S3Service.name);
   private readonly client: S3Client;
   private readonly bucket: string;
 
@@ -37,11 +39,14 @@ export class S3Service {
       'AWS_SECRET_ACCESS_KEY',
       'AWS_S3_BUCKET',
     ];
-    const faltaAlguna = variablesRequeridas.some(
+    const faltantes = variablesRequeridas.filter(
       (nombre) => !this.configService.get<string>(nombre)?.trim(),
     );
 
-    if (faltaAlguna) {
+    if (faltantes.length > 0) {
+      this.logger.warn(
+        `S3 desactivado: faltan las variables de entorno ${faltantes.join(', ')}`,
+      );
       return;
     }
 
