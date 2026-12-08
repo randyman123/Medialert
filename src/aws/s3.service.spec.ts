@@ -1,4 +1,4 @@
-import { Logger } from '@nestjs/common';
+import { Logger, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { S3Service } from './s3.service';
 
@@ -53,5 +53,20 @@ describe('S3Service', () => {
     expect(mensaje).toContain('AWS_SECRET_ACCESS_KEY');
     expect(mensaje).not.toContain('AWS_REGION');
     expect(mensaje).not.toContain('AWS_S3_BUCKET');
+  });
+
+  it('responde 503 al subir un archivo si S3 está desactivado', async () => {
+    jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    const servicio = new S3Service(crearConfig({}));
+    const archivo = {
+      originalname: 'informe.pdf',
+      mimetype: 'application/pdf',
+      size: 4,
+      buffer: Buffer.from('test'),
+    };
+
+    await expect(servicio.uploadFile(archivo)).rejects.toThrow(
+      ServiceUnavailableException,
+    );
   });
 });
