@@ -4,6 +4,7 @@ import {
   InternalServerErrorException,
   Logger,
   NotFoundException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
@@ -71,6 +72,12 @@ export class S3Service {
     file: UploadedBinaryFile,
     requestedKey?: string,
   ): Promise<S3UploadResult> {
+    if (!this.client) {
+      throw new ServiceUnavailableException(
+        'El almacenamiento S3 no está disponible en este entorno',
+      );
+    }
+
     if (!file || !file.buffer || file.size === 0) {
       throw new BadRequestException('Debes adjuntar un archivo válido');
     }

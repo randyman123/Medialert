@@ -69,4 +69,20 @@ describe('S3Service', () => {
       ServiceUnavailableException,
     );
   });
+
+  it.each([
+    ['listFiles', (servicio: S3Service) => servicio.listFiles()],
+    ['getFile', (servicio: S3Service) => servicio.getFile('informe.pdf')],
+    ['deleteFile', (servicio: S3Service) => servicio.deleteFile('informe.pdf')],
+  ])(
+    'responde 503 en %s si S3 está desactivado',
+    async (_nombre, operacion) => {
+      jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+      const servicio = new S3Service(crearConfig({}));
+
+      await expect(operacion(servicio)).rejects.toThrow(
+        ServiceUnavailableException,
+      );
+    },
+  );
 });
