@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { S3Service } from './s3.service';
 
@@ -8,9 +9,29 @@ function crearConfig(variables: Record<string, string>): ConfigService {
 }
 
 describe('S3Service', () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
   it('se construye sin lanzar error cuando no hay variables AWS', () => {
     const config = crearConfig({});
 
     expect(() => new S3Service(config)).not.toThrow();
+  });
+
+  it('avisa en el log que S3 está desactivado y qué variables faltan', () => {
+    const avisos = jest
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
+
+    new S3Service(crearConfig({}));
+
+    expect(avisos).toHaveBeenCalledTimes(1);
+    const mensaje = String(avisos.mock.calls[0][0]);
+    expect(mensaje).toContain('S3 desactivado');
+    expect(mensaje).toContain('AWS_REGION');
+    expect(mensaje).toContain('AWS_ACCESS_KEY_ID');
+    expect(mensaje).toContain('AWS_SECRET_ACCESS_KEY');
+    expect(mensaje).toContain('AWS_S3_BUCKET');
   });
 });

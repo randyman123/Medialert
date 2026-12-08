@@ -31,6 +31,20 @@ export class S3Service {
   private readonly bucket: string;
 
   constructor(private readonly configService: ConfigService) {
+    const variablesRequeridas = [
+      'AWS_REGION',
+      'AWS_ACCESS_KEY_ID',
+      'AWS_SECRET_ACCESS_KEY',
+      'AWS_S3_BUCKET',
+    ];
+    const faltaAlguna = variablesRequeridas.some(
+      (nombre) => !this.configService.get<string>(nombre)?.trim(),
+    );
+
+    if (faltaAlguna) {
+      return;
+    }
+
     const region = this.getRequiredEnv('AWS_REGION');
     const endpoint = this.configService.get<string>('AWS_ENDPOINT')?.trim();
     const accessKeyId = this.getRequiredEnv('AWS_ACCESS_KEY_ID');
