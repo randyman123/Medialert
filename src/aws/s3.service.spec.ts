@@ -34,4 +34,24 @@ describe('S3Service', () => {
     expect(mensaje).toContain('AWS_SECRET_ACCESS_KEY');
     expect(mensaje).toContain('AWS_S3_BUCKET');
   });
+
+  it('trata una configuración a medias como desactivado', () => {
+    const avisos = jest
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
+    const config = crearConfig({
+      AWS_REGION: 'us-east-1',
+      AWS_S3_BUCKET: 'bucket-de-prueba',
+    });
+
+    expect(() => new S3Service(config)).not.toThrow();
+
+    expect(avisos).toHaveBeenCalledTimes(1);
+    const mensaje = String(avisos.mock.calls[0][0]);
+    expect(mensaje).toContain('S3 desactivado');
+    expect(mensaje).toContain('AWS_ACCESS_KEY_ID');
+    expect(mensaje).toContain('AWS_SECRET_ACCESS_KEY');
+    expect(mensaje).not.toContain('AWS_REGION');
+    expect(mensaje).not.toContain('AWS_S3_BUCKET');
+  });
 });
