@@ -38,7 +38,7 @@ Known state (see `docs/auditoria.md`): most backend `*.spec.ts` are unmodified `
 ## Environment
 
 Copy `.env.example` → `.env` (root) and `frontend/.env.example` → `frontend/.env`. Notes:
-- `S3Service` throws in its constructor if `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` or `AWS_S3_BUCKET` is missing, so the app won't boot without them. `AWS_ENDPOINT=http://localhost:4566` points at LocalStack; `localstack/init/01-create-s3.sh` creates the bucket on container start.
+- If `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` or `AWS_S3_BUCKET` is missing, `S3Service` stays disabled (warning in the log) and `/s3/*` responds 503; the rest of the API works. `AWS_ENDPOINT=http://localhost:4566` points at LocalStack; `localstack/init/01-create-s3.sh` creates the bucket on container start.
 - Empty DB bootstrap: set `SEED_BOOTSTRAP_ENABLED=true`, call `POST /seed/bootstrap` (public), then set it back to `false`. Afterwards use `POST /seed/base` (ADMIN). Demo users: `admin@`, `recepcion@`, `paciente@medialert.cl` / `123456`.
 - `VITE_API_URL` is baked in at build time (defaults to `http://localhost:3000`).
 - TypeORM uses `synchronize: true` with `autoLoadEntities` — entity changes alter the schema directly; there are no migrations.
