@@ -39,10 +39,14 @@ export class S3Service {
       'AWS_ACCESS_KEY_ID',
       'AWS_SECRET_ACCESS_KEY',
       'AWS_S3_BUCKET',
-    ];
-    const faltantes = variablesRequeridas.filter(
-      (nombre) => !this.configService.get<string>(nombre)?.trim(),
-    );
+    ] as const;
+    const valores = Object.fromEntries(
+      variablesRequeridas.map((nombre) => [
+        nombre,
+        this.configService.get<string>(nombre)?.trim() ?? '',
+      ]),
+    ) as Record<(typeof variablesRequeridas)[number], string>;
+    const faltantes = variablesRequeridas.filter((nombre) => !valores[nombre]);
 
     if (faltantes.length > 0) {
       this.logger.warn(
@@ -51,19 +55,16 @@ export class S3Service {
       return;
     }
 
-    const region = this.getRequiredEnv('AWS_REGION');
     const endpoint = this.configService.get<string>('AWS_ENDPOINT')?.trim();
-    const accessKeyId = this.getRequiredEnv('AWS_ACCESS_KEY_ID');
-    const secretAccessKey = this.getRequiredEnv('AWS_SECRET_ACCESS_KEY');
 
-    this.bucket = this.getRequiredEnv('AWS_S3_BUCKET');
+    this.bucket = valores.AWS_S3_BUCKET;
     this.client = new S3Client({
-      region,
+      region: valores.AWS_REGION,
       endpoint: endpoint || undefined,
       forcePathStyle: Boolean(endpoint),
       credentials: {
-        accessKeyId,
-        secretAccessKey,
+        accessKeyId: valores.AWS_ACCESS_KEY_ID,
+        secretAccessKey: valores.AWS_SECRET_ACCESS_KEY,
       },
     });
   }
@@ -72,11 +73,7 @@ export class S3Service {
     file: UploadedBinaryFile,
     requestedKey?: string,
   ): Promise<S3UploadResult> {
-    if (!this.client) {
-      throw new ServiceUnavailableException(
-        'El almacenamiento S3 no está disponible en este entorno',
-      );
-    }
+    this.asegurarDisponible();
 
     if (!file || !file.buffer || file.size === 0) {
       throw new BadRequestException('Debes adjuntar un archivo válido');
@@ -102,11 +99,7 @@ export class S3Service {
   }
 
   async listFiles(): Promise<S3FileSummary[]> {
-    if (!this.client) {
-      throw new ServiceUnavailableException(
-        'El almacenamiento S3 no está disponible en este entorno',
-      );
-    }
+    this.asegurarDisponible();
 
     const response = await this.client.send(
       new ListObjectsV2Command({
@@ -131,11 +124,7 @@ export class S3Service {
   }
 
   async getFile(key: string): Promise<S3FileContent> {
-    if (!this.client) {
-      throw new ServiceUnavailableException(
-        'El almacenamiento S3 no está disponible en este entorno',
-      );
-    }
+    this.asegurarDisponible();
 
     const normalizedKey = this.normalizeRequestedKey(key);
 
@@ -167,11 +156,7 @@ export class S3Service {
   }
 
   async deleteFile(key: string): Promise<{ deleted: true; key: string }> {
-    if (!this.client) {
-      throw new ServiceUnavailableException(
-        'El almacenamiento S3 no está disponible en este entorno',
-      );
-    }
+    this.asegurarDisponible();
 
     const normalizedKey = this.normalizeRequestedKey(key);
 
@@ -202,16 +187,12 @@ export class S3Service {
     return { deleted: true, key: normalizedKey };
   }
 
-  private getRequiredEnv(name: string): string {
-    const value = this.configService.get<string>(name)?.trim();
-
-    if (!value) {
-      throw new InternalServerErrorException(
-        `Falta configurar la variable de entorno ${name}`,
+  private asegurarDisponible(): void {
+    if (!this.client) {
+      throw new ServiceUnavailableException(
+        'El almacenamiento S3 no está disponible en este entorno',
       );
     }
-
-    return value;
   }
 
   private buildObjectKey(originalname: string, requestedKey?: string): string {
