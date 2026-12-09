@@ -1,4 +1,8 @@
-import { Logger, ServiceUnavailableException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Logger,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { S3Service } from './s3.service';
 
@@ -85,4 +89,29 @@ describe('S3Service', () => {
       );
     },
   );
+
+  it('se construye normal cuando están todas las variables', async () => {
+    const avisos = jest
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
+    const servicio = new S3Service(
+      crearConfig({
+        AWS_REGION: 'us-east-1',
+        AWS_ACCESS_KEY_ID: 'clave-de-prueba',
+        AWS_SECRET_ACCESS_KEY: 'secreto-de-prueba',
+        AWS_S3_BUCKET: 'bucket-de-prueba',
+      }),
+    );
+    const archivoVacio = {
+      originalname: 'vacio.pdf',
+      mimetype: 'application/pdf',
+      size: 0,
+      buffer: Buffer.alloc(0),
+    };
+
+    expect(avisos).not.toHaveBeenCalled();
+    await expect(servicio.uploadFile(archivoVacio)).rejects.toThrow(
+      BadRequestException,
+    );
+  });
 });
