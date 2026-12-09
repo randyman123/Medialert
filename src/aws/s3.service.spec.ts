@@ -13,6 +13,14 @@ function crearConfig(variables: Record<string, string>): ConfigService {
 }
 
 describe('S3Service', () => {
+  let avisos: jest.SpiedFunction<Logger['warn']>;
+
+  beforeEach(() => {
+    avisos = jest
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
+  });
+
   afterEach(() => {
     jest.restoreAllMocks();
   });
@@ -24,10 +32,6 @@ describe('S3Service', () => {
   });
 
   it('avisa en el log que S3 está desactivado y qué variables faltan', () => {
-    const avisos = jest
-      .spyOn(Logger.prototype, 'warn')
-      .mockImplementation(() => undefined);
-
     new S3Service(crearConfig({}));
 
     expect(avisos).toHaveBeenCalledTimes(1);
@@ -40,9 +44,6 @@ describe('S3Service', () => {
   });
 
   it('trata una configuración a medias como desactivado', () => {
-    const avisos = jest
-      .spyOn(Logger.prototype, 'warn')
-      .mockImplementation(() => undefined);
     const config = crearConfig({
       AWS_REGION: 'us-east-1',
       AWS_S3_BUCKET: 'bucket-de-prueba',
@@ -60,7 +61,6 @@ describe('S3Service', () => {
   });
 
   it('responde 503 al subir un archivo si S3 está desactivado', async () => {
-    jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
     const servicio = new S3Service(crearConfig({}));
     const archivo = {
       originalname: 'informe.pdf',
@@ -81,7 +81,6 @@ describe('S3Service', () => {
   ])(
     'responde 503 en %s si S3 está desactivado',
     async (_nombre, operacion) => {
-      jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
       const servicio = new S3Service(crearConfig({}));
 
       await expect(operacion(servicio)).rejects.toThrow(
@@ -91,9 +90,6 @@ describe('S3Service', () => {
   );
 
   it('se construye normal cuando están todas las variables', async () => {
-    const avisos = jest
-      .spyOn(Logger.prototype, 'warn')
-      .mockImplementation(() => undefined);
     const servicio = new S3Service(
       crearConfig({
         AWS_REGION: 'us-east-1',
