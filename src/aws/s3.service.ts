@@ -21,6 +21,11 @@ import type { S3UploadResult } from './interfaces/s3-upload-result.interface';
 import type { S3FileSummary } from './interfaces/s3-file-summary.interface';
 import type { S3FileContent } from './interfaces/s3-file-content.interface';
 
+interface ConexionS3 {
+  client: S3Client;
+  bucket: string;
+}
+
 interface S3LikeError {
   name?: string;
   Code?: string;
@@ -30,8 +35,9 @@ interface S3LikeError {
 @Injectable()
 export class S3Service {
   private readonly logger = new Logger(S3Service.name);
-  private readonly client: S3Client;
-  private readonly bucket: string;
+  // Quedan undefined cuando faltan variables AWS: usar asegurarDisponible().
+  private readonly client: S3Client | undefined;
+  private readonly bucket: string | undefined;
 
   constructor(private readonly configService: ConfigService) {
     const variablesRequeridas = [
@@ -52,6 +58,8 @@ export class S3Service {
       this.logger.warn(
         `S3 desactivado: faltan las variables de entorno ${faltantes.join(', ')}`,
       );
+      this.client = undefined;
+      this.bucket = undefined;
       return;
     }
 
@@ -73,16 +81,16 @@ export class S3Service {
     file: UploadedBinaryFile,
     requestedKey?: string,
   ): Promise<S3UploadResult> {
-    this.asegurarDisponible();
+    const { client, bucket } = this.asegurarDisponible();
 
     if (!file || !file.buffer || file.size === 0) {
       throw new BadRequestException('Debes adjuntar un archivo válido');
     }
 
     const key = this.buildObjectKey(file.originalname, requestedKey);
-    const response = await this.client.send(
+    const response = await client.send(
       new PutObjectCommand({
-        Bucket: this.bucket,
+        Bucket: bucket,
         Key: key,
         Body: file.buffer,
         ContentType: file.mimetype || 'application/octet-stream',
@@ -90,7 +98,7 @@ export class S3Service {
     );
 
     return {
-      bucket: this.bucket,
+      bucket,
       key,
       contentType: file.mimetype || 'application/octet-stream',
       size: file.size,
@@ -99,11 +107,11 @@ export class S3Service {
   }
 
   async listFiles(): Promise<S3FileSummary[]> {
-    this.asegurarDisponible();
+    const { client, bucket } = this.asegurarDisponible();
 
-    const response = await this.client.send(
+    const response = await client.send(
       new ListObjectsV2Command({
-        Bucket: this.bucket,
+        Bucket: bucket,
       }),
     );
 
@@ -124,14 +132,14 @@ export class S3Service {
   }
 
   async getFile(key: string): Promise<S3FileContent> {
-    this.asegurarDisponible();
+    const { client, bucket } = this.asegurarDisponible();
 
     const normalizedKey = this.normalizeRequestedKey(key);
 
     try {
-      const response = await this.client.send(
+      const response = await client.send(
         new GetObjectCommand({
-          Bucket: this.bucket,
+          Bucket: bucket,
           Key: normalizedKey,
         }),
       );
@@ -156,14 +164,14 @@ export class S3Service {
   }
 
   async deleteFile(key: string): Promise<{ deleted: true; key: string }> {
-    this.asegurarDisponible();
+    const { client, bucket } = this.asegurarDisponible();
 
     const normalizedKey = this.normalizeRequestedKey(key);
 
     try {
-      await this.client.send(
+      await client.send(
         new HeadObjectCommand({
-          Bucket: this.bucket,
+          Bucket: bucket,
           Key: normalizedKey,
         }),
       );
@@ -177,9 +185,9 @@ export class S3Service {
       throw this.wrapUnexpectedError(error, 'No se pudo validar el archivo');
     }
 
-    await this.client.send(
+    await client.send(
       new DeleteObjectCommand({
-        Bucket: this.bucket,
+        Bucket: bucket,
         Key: normalizedKey,
       }),
     );
@@ -187,12 +195,14 @@ export class S3Service {
     return { deleted: true, key: normalizedKey };
   }
 
-  private asegurarDisponible(): void {
-    if (!this.client) {
+  private asegurarDisponible(): ConexionS3 {
+    if (!this.client || !this.bucket) {
       throw new ServiceUnavailableException(
         'El almacenamiento S3 no está disponible en este entorno',
       );
     }
+
+    return { client: this.client, bucket: this.bucket };
   }
 
   private buildObjectKey(originalname: string, requestedKey?: string): string {
