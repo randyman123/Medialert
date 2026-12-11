@@ -55,7 +55,13 @@ describe('Catálogo y agenda protegidos (e2e)', () => {
     await app.close();
   });
 
-  it.each<[string, 'post' | 'patch' | 'delete', () => string]>([
+  // Las rutas son funciones porque centro y bloque se crean en beforeAll,
+  // después de que Jest arma la tabla.
+  const ACCIONES_DE_ESCRITURA: [
+    string,
+    'post' | 'patch' | 'delete',
+    () => string,
+  ][] = [
     ['POST /centros-medicos', 'post', () => '/centros-medicos'],
     [
       'PATCH /centros-medicos/:id',
@@ -72,7 +78,21 @@ describe('Catálogo y agenda protegidos (e2e)', () => {
       'delete',
       () => `/bloques-horarios/${bloque.id}`,
     ],
-  ])(
+  ];
+
+  const datoSigueIgual = async () => {
+    const repoCentros = ds.getRepository(CentroMedico);
+    expect(await repoCentros.findOneBy({ id: centro.id })).toMatchObject({
+      nombre: 'Centro E2E',
+      direccion: 'Calle Falsa 123',
+    });
+    expect(await repoCentros.countBy({ nombre: 'Centro Intruso' })).toBe(0);
+    expect(
+      await ds.getRepository(BloqueHorario).existsBy({ id: bloque.id }),
+    ).toBe(true);
+  };
+
+  it.each(ACCIONES_DE_ESCRITURA)(
     'sin sesión, %s responde 401 y el dato queda igual',
     async (_nombre, metodo, ruta) => {
       const res = await request(app.getHttpServer())
@@ -86,36 +106,11 @@ describe('Catálogo y agenda protegidos (e2e)', () => {
         error: 'Unauthorized',
       });
 
-      const repoCentros = ds.getRepository(CentroMedico);
-      expect(await repoCentros.findOneBy({ id: centro.id })).toMatchObject({
-        nombre: 'Centro E2E',
-        direccion: 'Calle Falsa 123',
-      });
-      expect(await repoCentros.countBy({ nombre: 'Centro Intruso' })).toBe(0);
-      expect(
-        await ds.getRepository(BloqueHorario).existsBy({ id: bloque.id }),
-      ).toBe(true);
+      await datoSigueIgual();
     },
   );
 
-  it.each<[string, 'post' | 'patch' | 'delete', () => string]>([
-    ['POST /centros-medicos', 'post', () => '/centros-medicos'],
-    [
-      'PATCH /centros-medicos/:id',
-      'patch',
-      () => `/centros-medicos/${centro.id}`,
-    ],
-    [
-      'DELETE /centros-medicos/:id',
-      'delete',
-      () => `/centros-medicos/${centro.id}`,
-    ],
-    [
-      'DELETE /bloques-horarios/:id',
-      'delete',
-      () => `/bloques-horarios/${bloque.id}`,
-    ],
-  ])(
+  it.each(ACCIONES_DE_ESCRITURA)(
     'como PACIENTE, %s responde 403 y el dato queda igual',
     async (_nombre, metodo, ruta) => {
       const tokenPaciente = jwt.sign(
@@ -135,15 +130,7 @@ describe('Catálogo y agenda protegidos (e2e)', () => {
         error: 'Forbidden',
       });
 
-      const repoCentros = ds.getRepository(CentroMedico);
-      expect(await repoCentros.findOneBy({ id: centro.id })).toMatchObject({
-        nombre: 'Centro E2E',
-        direccion: 'Calle Falsa 123',
-      });
-      expect(await repoCentros.countBy({ nombre: 'Centro Intruso' })).toBe(0);
-      expect(
-        await ds.getRepository(BloqueHorario).existsBy({ id: bloque.id }),
-      ).toBe(true);
+      await datoSigueIgual();
     },
   );
 
