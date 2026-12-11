@@ -17,7 +17,6 @@ import {
   ApiQuery,
   ApiTags,
 } from '@nestjs/swagger';
-import { ListarBloquesDto } from './dto/listar-bloques.dto';
 import { JwtGuard } from '../autenticacion/jwt.guard';
 import { Roles } from '../autenticacion/roles.decorator';
 import { RolesGuard } from '../autenticacion/roles.guard';
