@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { App } from 'supertest/types';
+import * as jwt from 'jsonwebtoken';
 import { DataSource } from 'typeorm';
 import { CentroMedico } from './../src/centros-medicos/entities/centro-medico.entity';
 import { Medico } from './../src/medicos/entities/medico.entity';
@@ -83,6 +84,55 @@ describe('Catálogo y agenda protegidos (e2e)', () => {
         statusCode: 401,
         message: expect.any(String) as unknown,
         error: 'Unauthorized',
+      });
+
+      const repoCentros = ds.getRepository(CentroMedico);
+      expect(await repoCentros.findOneBy({ id: centro.id })).toMatchObject({
+        nombre: 'Centro E2E',
+        direccion: 'Calle Falsa 123',
+      });
+      expect(await repoCentros.countBy({ nombre: 'Centro Intruso' })).toBe(0);
+      expect(
+        await ds.getRepository(BloqueHorario).existsBy({ id: bloque.id }),
+      ).toBe(true);
+    },
+  );
+
+  it.each<[string, 'post' | 'patch' | 'delete', () => string]>([
+    ['POST /centros-medicos', 'post', () => '/centros-medicos'],
+    [
+      'PATCH /centros-medicos/:id',
+      'patch',
+      () => `/centros-medicos/${centro.id}`,
+    ],
+    [
+      'DELETE /centros-medicos/:id',
+      'delete',
+      () => `/centros-medicos/${centro.id}`,
+    ],
+    [
+      'DELETE /bloques-horarios/:id',
+      'delete',
+      () => `/bloques-horarios/${bloque.id}`,
+    ],
+  ])(
+    'como PACIENTE, %s responde 403 y el dato queda igual',
+    async (_nombre, metodo, ruta) => {
+      const tokenPaciente = jwt.sign(
+        { sub: 1, rol: 'PACIENTE' },
+        process.env.JWT_SECRETO!,
+      );
+
+      const res = await request(app.getHttpServer())
+        [metodo](ruta())
+        .set('Authorization', `Bearer ${tokenPaciente}`)
+        .send({ nombre: 'Centro Intruso', direccion: 'Calle Intrusa 999' });
+
+      expect(res.status).toBe(403);
+      expect(res.body).toEqual({
+        statusCode: 403,
+        message: expect.any(String) as unknown,
+        error: 'Forbidden',
       });
 
       const repoCentros = ds.getRepository(CentroMedico);
