@@ -37,6 +37,7 @@ export class ReservasController {
   @ApiQuery({ name: 'pagina', required: false, example: 1 })
   @ApiQuery({ name: 'limite', required: false, example: 5 })
   @Get()
+  @Roles(RolUsuario.ADMIN, RolUsuario.RECEPCION)
   listar(@Query() paginacionDto: PaginacionDto) {
     return this.servicio.listar(paginacionDto);
   }

@@ -10,9 +10,13 @@ import { ApiQuery, ApiTags } from '@nestjs/swagger';
 import { PacientesService } from './pacientes.service';
 import { PaginacionDto } from '../common/dto/paginacion.dto';
 import { JwtGuard } from '../autenticacion/jwt.guard';
+import { RolesGuard } from '../autenticacion/roles.guard';
+import { Roles } from '../autenticacion/roles.decorator';
+import { RolUsuario } from '../usuarios/rol-usuario.enum';
 
 @ApiTags('pacientes')
-@UseGuards(JwtGuard)
+@UseGuards(JwtGuard, RolesGuard)
+@Roles(RolUsuario.ADMIN, RolUsuario.RECEPCION)
 @Controller('pacientes')
 export class PacientesController {
   constructor(private readonly pacientesService: PacientesService) {}
