@@ -4,7 +4,7 @@ import { AuditoriaService } from './auditoria.service';
 import { JwtGuard } from '../autenticacion/jwt.guard';
 import { RolesGuard } from '../autenticacion/roles.guard';
 import { Roles } from '../autenticacion/roles.decorator';
-import { RolUsuario } from '../usuarios/rol-usuario.enum';
+import { ROLES_PERSONAL } from '../usuarios/rol-usuario.enum';
 
 @ApiTags('auditoria')
 @ApiBearerAuth()
@@ -14,7 +14,7 @@ export class AuditoriaController {
   constructor(private readonly servicio: AuditoriaService) {}
 
   @Get()
-  @Roles(RolUsuario.ADMIN, RolUsuario.RECEPCION)
+  @Roles(...ROLES_PERSONAL)
   listar(@Query('limit') limit?: string) {
     const n = limit ? Number(limit) : 50;
     return this.servicio.listar(Number.isFinite(n) ? n : 50);

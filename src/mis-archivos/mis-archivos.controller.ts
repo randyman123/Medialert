@@ -28,7 +28,7 @@ import type { Response } from 'express';
 import { JwtGuard, JwtUsuario } from '../autenticacion/jwt.guard';
 import { Roles } from '../autenticacion/roles.decorator';
 import { RolesGuard } from '../autenticacion/roles.guard';
-import { RolUsuario } from '../usuarios/rol-usuario.enum';
+import { ROLES_PERSONAL, RolUsuario } from '../usuarios/rol-usuario.enum';
 import { SubirMiArchivoDto } from './dto/subir-mi-archivo.dto';
 import { misArchivosMulterOptions } from './mis-archivos.storage';
 import { MisArchivosService } from './mis-archivos.service';
@@ -84,7 +84,7 @@ export class MisArchivosController {
   }
 
   @Get('pacientes/:pacienteId')
-  @Roles(RolUsuario.ADMIN, RolUsuario.RECEPCION)
+  @Roles(...ROLES_PERSONAL)
   @ApiOperation({ summary: 'Listar archivos de un paciente' })
   @ApiParam({ name: 'pacienteId', example: 1 })
   listarDePaciente(@Param('pacienteId', ParseIntPipe) pacienteId: number) {

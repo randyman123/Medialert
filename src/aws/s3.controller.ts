@@ -25,7 +25,7 @@ import type { Response } from 'express';
 import { JwtGuard } from '../autenticacion/jwt.guard';
 import { Roles } from '../autenticacion/roles.decorator';
 import { RolesGuard } from '../autenticacion/roles.guard';
-import { RolUsuario } from '../usuarios/rol-usuario.enum';
+import { ROLES_PERSONAL } from '../usuarios/rol-usuario.enum';
 import { UploadS3FileDto } from './dto/upload-s3-file.dto';
 import type { UploadedBinaryFile } from './interfaces/uploaded-binary-file.interface';
 import { S3Service } from './s3.service';
@@ -33,7 +33,7 @@ import { S3Service } from './s3.service';
 @ApiTags('s3')
 @ApiBearerAuth()
 @UseGuards(JwtGuard, RolesGuard)
-@Roles(RolUsuario.ADMIN, RolUsuario.RECEPCION)
+@Roles(...ROLES_PERSONAL)
 @Controller('s3')
 export class S3Controller {
   constructor(private readonly s3Service: S3Service) {}

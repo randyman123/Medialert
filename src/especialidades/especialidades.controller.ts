@@ -15,7 +15,7 @@ import { CreateEspecialidadeDto } from './dto/create-especialidade.dto';
 import { JwtGuard } from '../autenticacion/jwt.guard';
 import { RolesGuard } from '../autenticacion/roles.guard';
 import { Roles } from '../autenticacion/roles.decorator';
-import { RolUsuario } from '../usuarios/rol-usuario.enum';
+import { ROLES_PERSONAL } from '../usuarios/rol-usuario.enum';
 import { ApiQuery } from '@nestjs/swagger';
 
 @ApiTags('especialidades')
@@ -44,7 +44,7 @@ export class EspecialidadesController {
   @Post()
   @ApiBearerAuth()
   @UseGuards(JwtGuard, RolesGuard)
-  @Roles(RolUsuario.ADMIN, RolUsuario.RECEPCION)
+  @Roles(...ROLES_PERSONAL)
   crear(@Body() dto: CreateEspecialidadeDto) {
     return this.especialidadesService.create(dto);
   }
@@ -53,7 +53,7 @@ export class EspecialidadesController {
   @Delete(':id')
   @ApiBearerAuth()
   @UseGuards(JwtGuard, RolesGuard)
-  @Roles(RolUsuario.ADMIN, RolUsuario.RECEPCION)
+  @Roles(...ROLES_PERSONAL)
   eliminar(@Param('id', ParseIntPipe) id: number) {
     return this.especialidadesService.remove(id);
   }

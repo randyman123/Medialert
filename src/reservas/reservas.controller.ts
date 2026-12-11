@@ -16,7 +16,7 @@ import { CrearReservaDto } from './dto/crear-reserva.dto';
 import { JwtGuard } from '../autenticacion/jwt.guard';
 import { RolesGuard } from '../autenticacion/roles.guard';
 import { Roles } from '../autenticacion/roles.decorator';
-import { RolUsuario } from '../usuarios/rol-usuario.enum';
+import { ROLES_PERSONAL, RolUsuario } from '../usuarios/rol-usuario.enum';
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 import { PaginacionDto } from '../common/dto/paginacion.dto';
 import { ApiQuery } from '@nestjs/swagger';
@@ -37,7 +37,7 @@ export class ReservasController {
   @ApiQuery({ name: 'pagina', required: false, example: 1 })
   @ApiQuery({ name: 'limite', required: false, example: 5 })
   @Get()
-  @Roles(RolUsuario.ADMIN, RolUsuario.RECEPCION)
+  @Roles(...ROLES_PERSONAL)
   listar(@Query() paginacionDto: PaginacionDto) {
     return this.servicio.listar(paginacionDto);
   }

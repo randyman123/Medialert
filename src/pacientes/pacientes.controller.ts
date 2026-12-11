@@ -12,12 +12,12 @@ import { PaginacionDto } from '../common/dto/paginacion.dto';
 import { JwtGuard } from '../autenticacion/jwt.guard';
 import { RolesGuard } from '../autenticacion/roles.guard';
 import { Roles } from '../autenticacion/roles.decorator';
-import { RolUsuario } from '../usuarios/rol-usuario.enum';
+import { ROLES_PERSONAL } from '../usuarios/rol-usuario.enum';
 
 @ApiTags('pacientes')
 @ApiBearerAuth()
 @UseGuards(JwtGuard, RolesGuard)
-@Roles(RolUsuario.ADMIN, RolUsuario.RECEPCION)
+@Roles(...ROLES_PERSONAL)
 @Controller('pacientes')
 export class PacientesController {
   constructor(private readonly pacientesService: PacientesService) {}

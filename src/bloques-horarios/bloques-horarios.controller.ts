@@ -21,7 +21,7 @@ import { ListarBloquesDto } from './dto/listar-bloques.dto';
 import { JwtGuard } from '../autenticacion/jwt.guard';
 import { Roles } from '../autenticacion/roles.decorator';
 import { RolesGuard } from '../autenticacion/roles.guard';
-import { RolUsuario } from '../usuarios/rol-usuario.enum';
+import { ROLES_PERSONAL } from '../usuarios/rol-usuario.enum';
 
 @ApiTags('bloques-horarios')
 @Controller('bloques-horarios')
@@ -35,7 +35,7 @@ export class BloquesHorariosController {
     description: 'Disponible solo para ADMIN y RECEPCION',
   })
   @UseGuards(JwtGuard, RolesGuard)
-  @Roles(RolUsuario.ADMIN, RolUsuario.RECEPCION)
+  @Roles(...ROLES_PERSONAL)
   crear(@Body() dto: CreateBloquesHorarioDto) {
     return this.servicio.create(dto);
   }
