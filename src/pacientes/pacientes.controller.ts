@@ -1,9 +1,18 @@
-import { Controller, Get, Param, ParseIntPipe, Query } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Param,
+  ParseIntPipe,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiQuery, ApiTags } from '@nestjs/swagger';
 import { PacientesService } from './pacientes.service';
 import { PaginacionDto } from '../common/dto/paginacion.dto';
+import { JwtGuard } from '../autenticacion/jwt.guard';
 
 @ApiTags('pacientes')
+@UseGuards(JwtGuard)
 @Controller('pacientes')
 export class PacientesController {
   constructor(private readonly pacientesService: PacientesService) {}
