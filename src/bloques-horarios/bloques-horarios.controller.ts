@@ -78,6 +78,7 @@ export class BloquesHorariosController {
   }
 
   @Delete(':id')
+  @UseGuards(JwtGuard)
   eliminar(@Param('id', ParseIntPipe) id: number) {
     return this.servicio.remove(id);
   }

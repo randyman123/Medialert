@@ -6,7 +6,9 @@ import {
   Patch,
   Param,
   Delete,
+  UseGuards,
 } from '@nestjs/common';
+import { JwtGuard } from '../autenticacion/jwt.guard';
 import { CentrosMedicosService } from './centros-medicos.service';
 import { CrearCentroMedicoDto } from './dto/crear-centro-medico.dto';
 import { ActualizarCentroMedicoDto } from './dto/actualizar-centro-medico.dto';
@@ -16,6 +18,7 @@ export class CentrosMedicosController {
   constructor(private readonly servicio: CentrosMedicosService) {}
 
   @Post()
+  @UseGuards(JwtGuard)
   crear(@Body() dto: CrearCentroMedicoDto) {
     return this.servicio.crear(dto);
   }
@@ -31,11 +34,13 @@ export class CentrosMedicosController {
   }
 
   @Patch(':id')
+  @UseGuards(JwtGuard)
   actualizar(@Param('id') id: string, @Body() dto: ActualizarCentroMedicoDto) {
     return this.servicio.actualizar(Number(id), dto);
   }
 
   @Delete(':id')
+  @UseGuards(JwtGuard)
   eliminar(@Param('id') id: string) {
     return this.servicio.eliminar(Number(id));
   }
