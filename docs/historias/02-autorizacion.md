@@ -1,6 +1,6 @@
 # 02 · Autorización
 
-> Estado: división aceptada (orden 02a → 02b → 02c). **02a terminada** (aprobada 2026-12-10, terminada 2026-12-11); **02b aprobada** (2026-12-11); 02c pendiente de refinar.
+> Estado: división aceptada (orden 02a → 02b → 02c). **02a terminada** (aprobada 2026-12-10, terminada 2026-12-11); **02b terminada** (aprobada 2026-12-11, terminada 2026-12-11); 02c pendiente de refinar.
 > Decisiones: "personal autorizado" = ADMIN y RECEPCION (sin MEDICO); el paciente recibe 403 también en su propia ficha por ahora; 02a y 02b se prueban con un e2e y tokens firmados con el secreto de test. En la 02b, los GET de centros médicos y bloques siguen públicos; el refactor `ROLES_PERSONAL` va antes del primer test y solo reemplaza las copias exactas de ADMIN + RECEPCION (alcance A).
 > Contexto: `docs/auditoria.md`, §2 Autorización (hallazgos críticos y altos) y mejora 1 (§6).
 
@@ -15,7 +15,7 @@ La historia original ("solo el personal autorizado accede a datos de pacientes y
   - Hallazgo (2026-12-11, code review de la 02a): la rama agrega `AppController` a `AppModule`, así que producción expone `GET /` ("Hello World!") sin guard ni `@Public()`. Al activar los guards globales, decidir si queda como health check marcado `@Public()` o se quita (el e2e `app.e2e-spec.ts` lo usa).
   - Hallazgo (2026-12-11, code review de la 02a): `JwtGuard` confía en el `rol` y el `sub` del token sin comprobarlos (ni contra `RolUsuario` ni contra la base de datos). Si a un ADMIN se le baja el rol o se borra su cuenta, su token sigue pasando `@Roles` hasta que vence. Mínimo: validar que `rol` sea un valor de `RolUsuario`.
 
-Seguimos con **02b**.
+Seguimos con **02c**.
 
 ---
 
@@ -23,9 +23,9 @@ Seguimos con **02b**.
 Como clínica, quiero que solo el personal autorizado pueda crear, modificar o borrar centros médicos y borrar bloques de la agenda, para que nadie borre datos de la demo.
 
 ## Criterios de aceptación
-- [ ] Dado que no tengo sesión, cuando intento crear, modificar o borrar un centro médico, o borrar un bloque de la agenda, entonces recibo 401 y el dato queda igual que antes.
-- [ ] Dado que tengo sesión como PACIENTE, cuando intento esas mismas acciones, entonces recibo 403 y el dato queda igual que antes.
-- [ ] Dado que tengo sesión como ADMIN o RECEPCION, cuando hago esas mismas acciones, entonces funcionan igual que hoy.
+- [x] Dado que no tengo sesión, cuando intento crear, modificar o borrar un centro médico, o borrar un bloque de la agenda, entonces recibo 401 y el dato queda igual que antes.
+- [x] Dado que tengo sesión como PACIENTE, cuando intento esas mismas acciones, entonces recibo 403 y el dato queda igual que antes.
+- [x] Dado que tengo sesión como ADMIN o RECEPCION, cuando hago esas mismas acciones, entonces funcionan igual que hoy.
 
 ## Plan
 - (Antes del primer test) Refactor `ROLES_PERSONAL` en su propio commit, protegido por el e2e de la 02a y el type-check.
