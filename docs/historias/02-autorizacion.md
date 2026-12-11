@@ -1,6 +1,6 @@
 # 02 · Autorización
 
-> Estado: división aceptada (orden 02a → 02b → 02c). **02a aprobada** (2026-12-10); 02b y 02c pendientes de refinar.
+> Estado: división aceptada (orden 02a → 02b → 02c). **02a terminada** (aprobada 2026-12-10, terminada 2026-12-11); 02b y 02c pendientes de refinar.
 > Decisiones: "personal autorizado" = ADMIN y RECEPCION (sin MEDICO); el paciente recibe 403 también en su propia ficha por ahora; 02a se prueba con un e2e y tokens firmados con el secreto de test.
 > Contexto: `docs/auditoria.md`, §2 Autorización (hallazgos críticos y altos) y mejora 1 (§6).
 
@@ -11,6 +11,7 @@ La historia original ("solo el personal autorizado accede a datos de pacientes y
 - **02a · Datos de pacientes protegidos.** Como clínica, quiero que solo el personal autorizado vea los datos de los pacientes y el listado de todas las reservas, para proteger su información.
 - **02b · Catálogo y agenda protegidos.** Como clínica, quiero que solo el personal autorizado pueda crear, modificar o borrar centros médicos y borrar bloques de la agenda, para que nadie borre datos de la demo.
 - **02c · Rutas protegidas por defecto.** Como dueño de la demo, quiero que cualquier ruta nueva exija sesión salvo que se marque como pública, para no volver a dejar huecos por olvido.
+  - Hallazgo (2026-12-11, durante la 02a): `RolesGuard` deja pasar a todos cuando `@Roles` está vacío o no existe (fail-open). La 02c debería negar por defecto.
 
 Seguimos con **02a**.
 
@@ -20,9 +21,9 @@ Seguimos con **02a**.
 Como clínica, quiero que solo el personal autorizado vea los datos de los pacientes y el listado de todas las reservas, para proteger su información.
 
 ## Criterios de aceptación
-- [ ] Dado que no tengo sesión, cuando pido el listado de pacientes o el detalle de un paciente, entonces recibo 401 y ningún dato.
-- [ ] Dado que tengo sesión como PACIENTE, cuando pido el listado de pacientes, el detalle de un paciente o el listado de todas las reservas, entonces recibo 403 y ningún dato.
-- [ ] Dado que tengo sesión como ADMIN o RECEPCION, cuando pido esos mismos datos, entonces los recibo igual que hoy.
+- [x] Dado que no tengo sesión, cuando pido el listado de pacientes o el detalle de un paciente, entonces recibo 401 y ningún dato.
+- [x] Dado que tengo sesión como PACIENTE, cuando pido el listado de pacientes, el detalle de un paciente o el listado de todas las reservas, entonces recibo 403 y ningún dato.
+- [x] Dado que tengo sesión como ADMIN o RECEPCION, cuando pido esos mismos datos, entonces los recibo igual que hoy.
 
 ## Plan
 - Un test de extremo a extremo (contra la base de test) que pida esas rutas sin sesión, como paciente y como personal, y compruebe 401 / 403 / 200.
