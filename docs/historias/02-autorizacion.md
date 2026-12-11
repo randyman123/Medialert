@@ -12,8 +12,10 @@ La historia original ("solo el personal autorizado accede a datos de pacientes y
 - **02b · Catálogo y agenda protegidos.** Como clínica, quiero que solo el personal autorizado pueda crear, modificar o borrar centros médicos y borrar bloques de la agenda, para que nadie borre datos de la demo.
 - **02c · Rutas protegidas por defecto.** Como dueño de la demo, quiero que cualquier ruta nueva exija sesión salvo que se marque como pública, para no volver a dejar huecos por olvido.
   - Hallazgo (2026-12-11, durante la 02a): `RolesGuard` deja pasar a todos cuando `@Roles` está vacío o no existe (fail-open). La 02c debería negar por defecto.
+  - Hallazgo (2026-12-11, code review de la 02a): la rama agrega `AppController` a `AppModule`, así que producción expone `GET /` ("Hello World!") sin guard ni `@Public()`. Al activar los guards globales, decidir si queda como health check marcado `@Public()` o se quita (el e2e `app.e2e-spec.ts` lo usa).
+  - Hallazgo (2026-12-11, code review de la 02a): `JwtGuard` confía en el `rol` y el `sub` del token sin comprobarlos (ni contra `RolUsuario` ni contra la base de datos). Si a un ADMIN se le baja el rol o se borra su cuenta, su token sigue pasando `@Roles` hasta que vence. Mínimo: validar que `rol` sea un valor de `RolUsuario`.
 
-Seguimos con **02a**.
+Seguimos con **02b**.
 
 ---
 
