@@ -6,7 +6,7 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
-import { ApiQuery, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { PacientesService } from './pacientes.service';
 import { PaginacionDto } from '../common/dto/paginacion.dto';
 import { JwtGuard } from '../autenticacion/jwt.guard';
@@ -15,6 +15,7 @@ import { Roles } from '../autenticacion/roles.decorator';
 import { RolUsuario } from '../usuarios/rol-usuario.enum';
 
 @ApiTags('pacientes')
+@ApiBearerAuth()
 @UseGuards(JwtGuard, RolesGuard)
 @Roles(RolUsuario.ADMIN, RolUsuario.RECEPCION)
 @Controller('pacientes')
