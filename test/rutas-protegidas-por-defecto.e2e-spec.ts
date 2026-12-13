@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import request from 'supertest';
 import { App } from 'supertest/types';
+import * as jwt from 'jsonwebtoken';
 import { DataSource } from 'typeorm';
 import { CentroMedico } from './../src/centros-medicos/entities/centro-medico.entity';
 import { Especialidad } from './../src/especialidades/entities/especialidad.entity';
@@ -180,4 +181,22 @@ describe('Rutas protegidas por defecto (e2e)', () => {
       error: 'Unauthorized',
     });
   });
+
+  it.each(['ADMIN', 'RECEPCION', 'MEDICO', 'PACIENTE'])(
+    'como %s, una ruta que no declara roles responde 403',
+    async (rol) => {
+      const token = jwt.sign({ sub: 1, rol }, process.env.JWT_SECRETO!);
+
+      const res = await request(app.getHttpServer())
+        .get('/ruta-olvidada-e2e')
+        .set('Authorization', `Bearer ${token}`);
+
+      expect(res.status).toBe(403);
+      expect(res.body).toEqual({
+        statusCode: 403,
+        message: expect.any(String) as unknown,
+        error: 'Forbidden',
+      });
+    },
+  );
 });
