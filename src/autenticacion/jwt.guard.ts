@@ -52,7 +52,10 @@ export class JwtGuard implements CanActivate {
 
       const payload = decoded as { sub?: unknown; rol?: unknown };
 
-      if (typeof payload.rol !== 'string') {
+      if (
+        typeof payload.rol !== 'string' ||
+        !Object.values<string>(RolUsuario).includes(payload.rol)
+      ) {
         throw new UnauthorizedException('Token inválido');
       }
 
