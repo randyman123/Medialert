@@ -26,7 +26,7 @@ const variablesE2e: Record<string, string> = {
   JWT_SECRETO: 'secreto-solo-para-e2e',
   JWT_EXPIRA: '1h',
 
-  // AWS falso: S3Service solo exige que existan; no se conecta al arrancar
+  // AWS falso: sin estas variables S3Service se desactiva (la app arranca igual); no se conecta al arrancar
   AWS_REGION: 'us-east-1',
   AWS_ENDPOINT: 'http://localhost:4566',
   AWS_ACCESS_KEY_ID: 'test',
