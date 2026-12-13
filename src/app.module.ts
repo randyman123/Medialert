@@ -21,6 +21,8 @@ import { PastilleroModule } from './pastillero/pastillero.module';
 import { AwsModule } from './aws/aws.module';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
+import { APP_GUARD } from '@nestjs/core';
+import { JwtGuard } from './autenticacion/jwt.guard';
 
 @Module({
   imports: [
@@ -60,6 +62,10 @@ import { AppService } from './app.service';
     AwsModule,
   ],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [
+    AppService,
+    // Toda ruta exige sesión salvo que se marque con @Public().
+    { provide: APP_GUARD, useClass: JwtGuard },
+  ],
 })
 export class AppModule {}

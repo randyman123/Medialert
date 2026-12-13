@@ -48,6 +48,9 @@ Las 18 rutas públicas de hoy (17 sin marcar + `POST /seed/bootstrap`, que ya ti
 - Ruta de prueba solo en el e2e: un controlador mínimo agregado al módulo de test. Es la única forma de probar una "ruta nueva olvidada" sin tocar el código de producción.
 - Mantener los `@UseGuards` actuales durante esta historia: son redundantes pero inofensivos, y quitarlos es un refactor aparte protegido por los e2e.
 
+## Refactor pendiente (al final de la 02c)
+- Crear una función compartida que configure la app (el `ValidationPipe` global y lo demás de `src/main.ts`) y usarla en `main.ts` y en todos los e2e. Motivo (2026-12-12): el e2e no pasa por `main.ts`, así que sin el pipe login y registro sin body daban 500 en vez de 400; por ahora `rutas-protegidas-por-defecto.e2e-spec.ts` copia el pipe a mano.
+
 ---
 
 ## Historia (02b)

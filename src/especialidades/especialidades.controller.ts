@@ -15,6 +15,7 @@ import { CreateEspecialidadeDto } from './dto/create-especialidade.dto';
 import { JwtGuard } from '../autenticacion/jwt.guard';
 import { RolesGuard } from '../autenticacion/roles.guard';
 import { Roles } from '../autenticacion/roles.decorator';
+import { Public } from '../autenticacion/public.decorator';
 import { ROLES_PERSONAL } from '../usuarios/rol-usuario.enum';
 import { ApiQuery } from '@nestjs/swagger';
 
@@ -25,17 +26,20 @@ export class EspecialidadesController {
 
   // ✅ Público (para el front): listar especialidades
   @Get()
+  @Public()
   listar() {
     return this.especialidadesService.findAll();
   }
 
   // ✅ Público: obtener una especialidad
   @Get(':id')
+  @Public()
   obtener(@Param('id', ParseIntPipe) id: number) {
     return this.especialidadesService.findOne(id);
   }
 
   @Get(':id/fechas-disponibles')
+  @Public()
   fechasDisponibles(@Param('id', ParseIntPipe) id: number) {
     return this.especialidadesService.obtenerFechasDisponibles(id);
   }
@@ -58,6 +62,7 @@ export class EspecialidadesController {
     return this.especialidadesService.remove(id);
   }
   @Get(':id/medicos-disponibles')
+  @Public()
   @ApiQuery({ name: 'fecha', required: true, example: '2026-03-15' })
   medicosDisponibles(
     @Param('id', ParseIntPipe) id: number,

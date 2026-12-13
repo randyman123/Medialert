@@ -20,6 +20,7 @@ import {
 import { JwtGuard } from '../autenticacion/jwt.guard';
 import { Roles } from '../autenticacion/roles.decorator';
 import { RolesGuard } from '../autenticacion/roles.guard';
+import { Public } from '../autenticacion/public.decorator';
 import { ROLES_PERSONAL } from '../usuarios/rol-usuario.enum';
 
 @ApiTags('bloques-horarios')
@@ -40,6 +41,7 @@ export class BloquesHorariosController {
   }
 
   @Get()
+  @Public()
   @ApiQuery({ name: 'estado', required: false })
   @ApiQuery({ name: 'medicoId', required: false })
   @ApiQuery({ name: 'desde', required: false })
