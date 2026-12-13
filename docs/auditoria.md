@@ -155,3 +155,10 @@ Los guards **no son globales** (no hay `APP_GUARD`): cada controller debe acorda
 8. 🟢 `SqsConsumerService` es código muerto; `s3.controller.ts` está huérfano; sobran 355 líneas en `package-lock`.
 
 **Recomendación**: hacer cherry-pick solo de la parte de S3 de `mis-archivos` en la Fase 4 (con los arreglos 2 y 3), y dejar SQS/Lambda/SNS/DynamoDB en una rama de demo hasta la Fase 5, con el bug 1 corregido.
+
+## Pendientes del code review
+
+Hallazgos del code review de la historia 02b (2026-12-12, rama `fix/demo-segura`), fuera de su alcance:
+
+1. 🟡 **Borrar un centro médico con médicos da 500.** `CentrosMedicosService.eliminar` llama a `repo.remove` sin revisar si hay médicos que apuntan al centro. MySQL rechaza el borrado por la clave foránea, TypeORM lanza `QueryFailedError` y la API responde 500 Internal Server Error. Ya pasaba antes, pero desde la 02b el borrado es una acción del personal. Arreglo propuesto: comprobar si el centro tiene médicos y lanzar `ConflictException` (409), como hace `BloquesHorariosService.remove` con las reservas. El e2e de la 02b no lo cubre porque borra un centro sin médicos; hace falta una historia con su propio test.
+2. 🟢 **`STORAGE_BASE_DIR` del e2e sin limpiar.** `test/e2e-env.ts` usa la carpeta fija `os.tmpdir()/medialert-e2e-storage`, que nadie crea de nuevo ni borra. Hoy no afecta a nada (ningún e2e sube archivos), pero un test futuro de `mis-archivos` vería archivos de corridas anteriores. Arreglo propuesto: una carpeta única por corrida (`mkdtemp`) o borrarla en `globalSetup`.
