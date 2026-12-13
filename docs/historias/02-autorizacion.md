@@ -1,7 +1,7 @@
 # 02 · Autorización
 
-> Estado: división aceptada (orden 02a → 02b → 02c → 02d). **02a terminada** (aprobada 2026-12-10, terminada 2026-12-11); **02b terminada** (aprobada 2026-12-11, terminada 2026-12-11); **02c terminada** (aprobada 2026-12-12, terminada 2026-12-12); 02d pendiente de refinar.
-> Decisiones: "personal autorizado" = ADMIN y RECEPCION (sin MEDICO); el paciente recibe 403 también en su propia ficha por ahora; 02a y 02b se prueban con un e2e y tokens firmados con el secreto de test. En la 02b, los GET de centros médicos y bloques siguen públicos; el refactor `ROLES_PERSONAL` va antes del primer test y solo reemplaza las copias exactas de ADMIN + RECEPCION (alcance A). En la 02c (2026-12-12), `GET /` queda público como health check, y la 02c se divide en 02c (rutas protegidas por defecto) y 02d (rol del token). La 02d valida solo el rol; comprobar el usuario contra la base queda para más adelante.
+> Estado: división aceptada (orden 02a → 02b → 02c → 02d). **02a terminada** (aprobada 2026-12-10, terminada 2026-12-11); **02b terminada** (aprobada 2026-12-11, terminada 2026-12-11); **02c terminada** (aprobada 2026-12-12, terminada 2026-12-12); **02d aprobada** (2026-12-12).
+> Decisiones: "personal autorizado" = ADMIN y RECEPCION (sin MEDICO); el paciente recibe 403 también en su propia ficha por ahora; 02a y 02b se prueban con un e2e y tokens firmados con el secreto de test. En la 02b, los GET de centros médicos y bloques siguen públicos; el refactor `ROLES_PERSONAL` va antes del primer test y solo reemplaza las copias exactas de ADMIN + RECEPCION (alcance A). En la 02c (2026-12-12), `GET /` queda público como health check, y la 02c se divide en 02c (rutas protegidas por defecto) y 02d (rol del token). La 02d valida solo el rol; comprobar el usuario contra la base queda para más adelante. En la 02d (2026-12-12), un token con rol desconocido responde 401 (el token no es válido); las rutas públicas siguen ignorando el token; el e2e va en un archivo propio, como en 02a y 02b.
 > Contexto: `docs/auditoria.md`, §2 Autorización (hallazgos críticos y altos) y mejora 1 (§6).
 
 ## División propuesta
@@ -15,9 +15,36 @@ La historia original ("solo el personal autorizado accede a datos de pacientes y
   - Hallazgo (2026-12-11, code review de la 02a): la rama agrega `AppController` a `AppModule`, así que producción expone `GET /` ("Hello World!") sin guard ni `@Public()`. Al activar los guards globales, decidir si queda como health check marcado `@Public()` o se quita (el e2e `app.e2e-spec.ts` lo usa).
   - Hallazgo (2026-12-11, code review de la 02a): `JwtGuard` confía en el `rol` y el `sub` del token sin comprobarlos (ni contra `RolUsuario` ni contra la base de datos). Si a un ADMIN se le baja el rol o se borra su cuenta, su token sigue pasando `@Roles` hasta que vence. Mínimo: validar que `rol` sea un valor de `RolUsuario`. → Va a la 02d.
   - Al refinarla (2026-12-12) necesitaba más de 3 criterios, así que se separó la 02d.
-- **02d · Tokens con rol desconocido rechazados.** Como clínica, quiero que la API rechace los tokens cuyo rol no existe en el sistema, para que un token manipulado o antiguo no entre a ninguna parte. *(Pendiente de refinar. Solo valida el rol contra `RolUsuario`; comprobar el usuario contra la base, por cuentas borradas o con el rol bajado, queda para más adelante.)*
+- **02d · Tokens con rol desconocido rechazados.** Como clínica, quiero que la API rechace los tokens cuyo rol no existe en el sistema, para que un token manipulado o antiguo no entre a ninguna parte. *(Solo valida el rol contra `RolUsuario`; comprobar el usuario contra la base, por cuentas borradas o con el rol bajado, queda para más adelante.)*
 
-Seguimos con **02d** (pendiente de refinar).
+Seguimos con **02d** (aprobada, lista para /pair).
+
+---
+
+## Historia (02d)
+Como clínica, quiero que la API rechace los tokens cuyo rol no existe en el sistema, para que un token manipulado o antiguo no entre a ninguna parte.
+
+## Criterios de aceptación
+- [ ] Dado que tengo un token bien firmado pero con un rol que no existe (por ejemplo `SUPERADMIN`, o `admin` en minúsculas), cuando llamo a una ruta protegida, entonces recibo 401 y ningún dato.
+- [ ] Dado que tengo un token con cualquiera de los roles que existen (ADMIN, RECEPCION, MEDICO, PACIENTE), cuando llamo a las rutas, entonces responden igual que hoy (los e2e de 02a, 02b y 02c siguen en verde).
+- [ ] Dado que tengo un token con un rol que no existe, cuando llamo a una ruta pública, entonces funciona igual que hoy.
+
+## Plan
+- Un e2e en su propio archivo, con tokens firmados con el secreto de test: un rol inventado y el mismo rol en minúsculas, contra una ruta protegida que hoy responde 403 con esos tokens. Comprueba 401 y que no vuelve ningún dato.
+- El mismo e2e prueba ese token contra una ruta pública y comprueba que sigue respondiendo como hoy.
+- El guard de sesión, además de comprobar que el rol es texto, comprueba que sea uno de los roles del sistema. Si no lo es, el token es inválido (401).
+- Sin consultar la base, sin cambios en el login ni en el frontend (hoy el frontend no trata el 401 de forma especial).
+
+## Fuera de alcance
+- Comprobar el usuario del token contra la base de datos (cuentas borradas o con el rol bajado).
+- Validar el `sub` más allá de lo que ya se valida (que sea un número).
+- Rechazar tokens malos en las rutas públicas (hoy esas rutas no miran el token).
+- Borrar los `@UseGuards` repetidos en cada controlador (refactor pendiente de la 02c).
+- Darle uso al rol MEDICO, vencimiento o revocación de tokens, rate limiting.
+
+## Sugerencias aceptadas
+- E2e en un archivo propio para la 02d, como en 02a y 02b (descartado agregarlo al e2e de la 02c).
+- Las rutas públicas siguen ignorando el token, aunque traiga un rol desconocido: así un token viejo no rompe el login ni el catálogo.
 
 ---
 
