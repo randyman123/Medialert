@@ -23,6 +23,7 @@ import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { APP_GUARD } from '@nestjs/core';
 import { JwtGuard } from './autenticacion/jwt.guard';
+import { RolesGuard } from './autenticacion/roles.guard';
 
 @Module({
   imports: [
@@ -64,8 +65,10 @@ import { JwtGuard } from './autenticacion/jwt.guard';
   controllers: [AppController],
   providers: [
     AppService,
-    // Toda ruta exige sesión salvo que se marque con @Public().
+    // Toda ruta exige sesión y roles declarados salvo que se marque con @Public().
+    // El orden importa: primero la sesión (401) y después el rol (403).
     { provide: APP_GUARD, useClass: JwtGuard },
+    { provide: APP_GUARD, useClass: RolesGuard },
   ],
 })
 export class AppModule {}

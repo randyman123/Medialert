@@ -29,7 +29,10 @@ export class RolesGuard implements CanActivate {
       ctx.getClass(),
     ]);
 
-    if (!roles?.length) return true;
+    // Negar por defecto: una ruta sin @Roles no la usa nadie hasta que los declare.
+    if (!roles?.length) {
+      throw new ForbiddenException('Ruta sin roles declarados');
+    }
 
     const req = ctx.switchToHttp().getRequest();
     const usuario = req.usuario as JwtUsuario | undefined;
