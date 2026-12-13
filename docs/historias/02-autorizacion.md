@@ -1,7 +1,7 @@
 # 02 · Autorización
 
-> Estado: división aceptada (orden 02a → 02b → 02c). **02a terminada** (aprobada 2026-12-10, terminada 2026-12-11); **02b terminada** (aprobada 2026-12-11, terminada 2026-12-11); 02c pendiente de refinar.
-> Decisiones: "personal autorizado" = ADMIN y RECEPCION (sin MEDICO); el paciente recibe 403 también en su propia ficha por ahora; 02a y 02b se prueban con un e2e y tokens firmados con el secreto de test. En la 02b, los GET de centros médicos y bloques siguen públicos; el refactor `ROLES_PERSONAL` va antes del primer test y solo reemplaza las copias exactas de ADMIN + RECEPCION (alcance A).
+> Estado: división aceptada (orden 02a → 02b → 02c → 02d). **02a terminada** (aprobada 2026-12-10, terminada 2026-12-11); **02b terminada** (aprobada 2026-12-11, terminada 2026-12-11); **02c aprobada** (2026-12-12); 02d pendiente de refinar.
+> Decisiones: "personal autorizado" = ADMIN y RECEPCION (sin MEDICO); el paciente recibe 403 también en su propia ficha por ahora; 02a y 02b se prueban con un e2e y tokens firmados con el secreto de test. En la 02b, los GET de centros médicos y bloques siguen públicos; el refactor `ROLES_PERSONAL` va antes del primer test y solo reemplaza las copias exactas de ADMIN + RECEPCION (alcance A). En la 02c (2026-12-12), `GET /` queda público como health check, y la 02c se divide en 02c (rutas protegidas por defecto) y 02d (rol del token). La 02d valida solo el rol; comprobar el usuario contra la base queda para más adelante.
 > Contexto: `docs/auditoria.md`, §2 Autorización (hallazgos críticos y altos) y mejora 1 (§6).
 
 ## División propuesta
@@ -13,9 +13,40 @@ La historia original ("solo el personal autorizado accede a datos de pacientes y
 - **02c · Rutas protegidas por defecto.** Como dueño de la demo, quiero que cualquier ruta nueva exija sesión salvo que se marque como pública, para no volver a dejar huecos por olvido.
   - Hallazgo (2026-12-11, durante la 02a): `RolesGuard` deja pasar a todos cuando `@Roles` está vacío o no existe (fail-open). La 02c debería negar por defecto.
   - Hallazgo (2026-12-11, code review de la 02a): la rama agrega `AppController` a `AppModule`, así que producción expone `GET /` ("Hello World!") sin guard ni `@Public()`. Al activar los guards globales, decidir si queda como health check marcado `@Public()` o se quita (el e2e `app.e2e-spec.ts` lo usa).
-  - Hallazgo (2026-12-11, code review de la 02a): `JwtGuard` confía en el `rol` y el `sub` del token sin comprobarlos (ni contra `RolUsuario` ni contra la base de datos). Si a un ADMIN se le baja el rol o se borra su cuenta, su token sigue pasando `@Roles` hasta que vence. Mínimo: validar que `rol` sea un valor de `RolUsuario`.
+  - Hallazgo (2026-12-11, code review de la 02a): `JwtGuard` confía en el `rol` y el `sub` del token sin comprobarlos (ni contra `RolUsuario` ni contra la base de datos). Si a un ADMIN se le baja el rol o se borra su cuenta, su token sigue pasando `@Roles` hasta que vence. Mínimo: validar que `rol` sea un valor de `RolUsuario`. → Va a la 02d.
+  - Al refinarla (2026-12-12) necesitaba más de 3 criterios, así que se separó la 02d.
+- **02d · Tokens con rol desconocido rechazados.** Como clínica, quiero que la API rechace los tokens cuyo rol no existe en el sistema, para que un token manipulado o antiguo no entre a ninguna parte. *(Pendiente de refinar. Solo valida el rol contra `RolUsuario`; comprobar el usuario contra la base, por cuentas borradas o con el rol bajado, queda para más adelante.)*
 
 Seguimos con **02c**.
+
+---
+
+## Historia (02c)
+Como dueño de la demo, quiero que cualquier ruta nueva exija sesión y un rol declarado, salvo que se marque como pública, para no volver a dejar huecos por olvido.
+
+## Criterios de aceptación
+- [ ] Dado que no tengo sesión, cuando llamo a una ruta que no está marcada como pública, entonces recibo 401.
+- [ ] Dado que tengo sesión con cualquier rol, cuando llamo a una ruta que no declara qué roles la usan, entonces recibo 403.
+- [ ] Dado que no tengo sesión, cuando uso las rutas públicas de hoy (login, registro, catálogo, agenda y `GET /`), entonces funcionan igual que hoy.
+
+## Plan
+- Un e2e que arranca la app con una ruta de prueba sin marcar (solo existe en el test) y comprueba 401 sin sesión y 403 con sesión.
+- El mismo e2e recorre sin token **las 18 rutas públicas de hoy** (listadas abajo), para que un `@Public()` olvidado en cualquiera se detecte. Cada ruta debe responder lo mismo que hoy y nunca 401: por ejemplo, login y registro sin body dan 400, y `POST /seed/bootstrap` da el 403 "Seed bootstrap deshabilitado" porque en el e2e está apagado.
+- Los guards de sesión y de rol pasan a aplicarse a toda la app, en vez de controlador por controlador.
+- El guard de rol niega cuando la ruta no declara roles (deja de "dejar pasar a todos").
+- Las rutas públicas de hoy se marcan como públicas de forma explícita; `GET /` queda como health check público. Los e2e de 02a y 02b siguen en verde; sin cambios en el frontend.
+
+Las 18 rutas públicas de hoy (17 sin marcar + `POST /seed/bootstrap`, que ya tiene `@Public()`): `GET /`; `POST /autenticacion/registrar`, `POST /autenticacion/login`; `GET /centros-medicos`, `GET /centros-medicos/:id`; `GET /especialidades`, `GET /especialidades/:id`, `GET /especialidades/:id/fechas-disponibles`, `GET /especialidades/:id/medicos-disponibles`; `GET /medicos`, `GET /medicos/:id`, `GET /medicos/:id/disponibilidad`; `GET /bloques-horarios`; `GET /agenda`; `GET /telemedicina/especialidades`, `GET /telemedicina/medicos/:especialidadId`, `GET /telemedicina/horarios/:medicoId`; `POST /seed/bootstrap`.
+
+## Fuera de alcance
+- Validar el rol del token contra los roles que existen (02d).
+- Comprobar el usuario del token contra la base de datos (cuentas borradas o con el rol bajado).
+- Borrar los `@UseGuards` que quedan repetidos en cada controlador (posible refactor posterior).
+- El rol MEDICO, cerrar `POST /seed/bootstrap`, rate limiting, `ParseIntPipe` en centros médicos, el 500 al borrar un centro con médicos.
+
+## Sugerencias aceptadas
+- Ruta de prueba solo en el e2e: un controlador mínimo agregado al módulo de test. Es la única forma de probar una "ruta nueva olvidada" sin tocar el código de producción.
+- Mantener los `@UseGuards` actuales durante esta historia: son redundantes pero inofensivos, y quitarlos es un refactor aparte protegido por los e2e.
 
 ---
 
