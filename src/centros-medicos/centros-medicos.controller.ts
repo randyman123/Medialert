@@ -8,6 +8,7 @@ import {
   Delete,
   UseGuards,
 } from '@nestjs/common';
+import { ApiBearerAuth } from '@nestjs/swagger';
 import { JwtGuard } from '../autenticacion/jwt.guard';
 import { Roles } from '../autenticacion/roles.decorator';
 import { RolesGuard } from '../autenticacion/roles.guard';
@@ -21,6 +22,7 @@ export class CentrosMedicosController {
   constructor(private readonly servicio: CentrosMedicosService) {}
 
   @Post()
+  @ApiBearerAuth()
   @UseGuards(JwtGuard, RolesGuard)
   @Roles(...ROLES_PERSONAL)
   crear(@Body() dto: CrearCentroMedicoDto) {
@@ -38,6 +40,7 @@ export class CentrosMedicosController {
   }
 
   @Patch(':id')
+  @ApiBearerAuth()
   @UseGuards(JwtGuard, RolesGuard)
   @Roles(...ROLES_PERSONAL)
   actualizar(@Param('id') id: string, @Body() dto: ActualizarCentroMedicoDto) {
@@ -45,6 +48,7 @@ export class CentrosMedicosController {
   }
 
   @Delete(':id')
+  @ApiBearerAuth()
   @UseGuards(JwtGuard, RolesGuard)
   @Roles(...ROLES_PERSONAL)
   eliminar(@Param('id') id: string) {

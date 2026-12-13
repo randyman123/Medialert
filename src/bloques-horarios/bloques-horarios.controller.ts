@@ -77,6 +77,7 @@ export class BloquesHorariosController {
   }
 
   @Delete(':id')
+  @ApiBearerAuth()
   @UseGuards(JwtGuard, RolesGuard)
   @Roles(...ROLES_PERSONAL)
   eliminar(@Param('id', ParseIntPipe) id: number) {
