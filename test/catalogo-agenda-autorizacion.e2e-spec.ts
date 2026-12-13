@@ -8,6 +8,7 @@ import { CentroMedico } from './../src/centros-medicos/entities/centro-medico.en
 import { Medico } from './../src/medicos/entities/medico.entity';
 import { BloqueHorario } from './../src/bloques-horarios/entities/bloques-horario.entity';
 import { AppModule } from './../src/app.module';
+import { configurarApp } from './../src/configurar-app';
 
 describe('Catálogo y agenda protegidos (e2e)', () => {
   let app: INestApplication<App>;
@@ -23,6 +24,7 @@ describe('Catálogo y agenda protegidos (e2e)', () => {
     }).compile();
 
     app = moduleFixture.createNestApplication();
+    configurarApp(app);
     await app.init();
 
     ds = app.get(DataSource);

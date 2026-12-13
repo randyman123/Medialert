@@ -1,6 +1,6 @@
 # 02 · Autorización
 
-> Estado: división aceptada (orden 02a → 02b → 02c → 02d). **02a terminada** (aprobada 2026-12-10, terminada 2026-12-11); **02b terminada** (aprobada 2026-12-11, terminada 2026-12-11); **02c aprobada** (2026-12-12); 02d pendiente de refinar.
+> Estado: división aceptada (orden 02a → 02b → 02c → 02d). **02a terminada** (aprobada 2026-12-10, terminada 2026-12-11); **02b terminada** (aprobada 2026-12-11, terminada 2026-12-11); **02c terminada** (aprobada 2026-12-12, terminada 2026-12-12); 02d pendiente de refinar.
 > Decisiones: "personal autorizado" = ADMIN y RECEPCION (sin MEDICO); el paciente recibe 403 también en su propia ficha por ahora; 02a y 02b se prueban con un e2e y tokens firmados con el secreto de test. En la 02b, los GET de centros médicos y bloques siguen públicos; el refactor `ROLES_PERSONAL` va antes del primer test y solo reemplaza las copias exactas de ADMIN + RECEPCION (alcance A). En la 02c (2026-12-12), `GET /` queda público como health check, y la 02c se divide en 02c (rutas protegidas por defecto) y 02d (rol del token). La 02d valida solo el rol; comprobar el usuario contra la base queda para más adelante.
 > Contexto: `docs/auditoria.md`, §2 Autorización (hallazgos críticos y altos) y mejora 1 (§6).
 
@@ -17,7 +17,7 @@ La historia original ("solo el personal autorizado accede a datos de pacientes y
   - Al refinarla (2026-12-12) necesitaba más de 3 criterios, así que se separó la 02d.
 - **02d · Tokens con rol desconocido rechazados.** Como clínica, quiero que la API rechace los tokens cuyo rol no existe en el sistema, para que un token manipulado o antiguo no entre a ninguna parte. *(Pendiente de refinar. Solo valida el rol contra `RolUsuario`; comprobar el usuario contra la base, por cuentas borradas o con el rol bajado, queda para más adelante.)*
 
-Seguimos con **02c**.
+Seguimos con **02d** (pendiente de refinar).
 
 ---
 
@@ -25,9 +25,9 @@ Seguimos con **02c**.
 Como dueño de la demo, quiero que cualquier ruta nueva exija sesión y un rol declarado, salvo que se marque como pública, para no volver a dejar huecos por olvido.
 
 ## Criterios de aceptación
-- [ ] Dado que no tengo sesión, cuando llamo a una ruta que no está marcada como pública, entonces recibo 401.
-- [ ] Dado que tengo sesión con cualquier rol, cuando llamo a una ruta que no declara qué roles la usan, entonces recibo 403.
-- [ ] Dado que no tengo sesión, cuando uso las rutas públicas de hoy (login, registro, catálogo, agenda y `GET /`), entonces funcionan igual que hoy.
+- [x] Dado que no tengo sesión, cuando llamo a una ruta que no está marcada como pública, entonces recibo 401.
+- [x] Dado que tengo sesión con cualquier rol, cuando llamo a una ruta que no declara qué roles la usan, entonces recibo 403.
+- [x] Dado que no tengo sesión, cuando uso las rutas públicas de hoy (login, registro, catálogo, agenda y `GET /`), entonces funcionan igual que hoy.
 
 ## Plan
 - Un e2e que arranca la app con una ruta de prueba sin marcar (solo existe en el test) y comprueba 401 sin sesión y 403 con sesión.
@@ -48,8 +48,9 @@ Las 18 rutas públicas de hoy (17 sin marcar + `POST /seed/bootstrap`, que ya ti
 - Ruta de prueba solo en el e2e: un controlador mínimo agregado al módulo de test. Es la única forma de probar una "ruta nueva olvidada" sin tocar el código de producción.
 - Mantener los `@UseGuards` actuales durante esta historia: son redundantes pero inofensivos, y quitarlos es un refactor aparte protegido por los e2e.
 
-## Refactor pendiente (al final de la 02c)
-- Crear una función compartida que configure la app (el `ValidationPipe` global y lo demás de `src/main.ts`) y usarla en `main.ts` y en todos los e2e. Motivo (2026-12-12): el e2e no pasa por `main.ts`, así que sin el pipe login y registro sin body daban 500 en vez de 400; por ahora `rutas-protegidas-por-defecto.e2e-spec.ts` copia el pipe a mano.
+## Refactors
+- **Hecho (2026-12-12):** función compartida `configurarApp` (`src/configurar-app.ts`: CORS y `ValidationPipe` global), usada en `main.ts` y en todos los e2e. Motivo: el e2e no pasa por `main.ts`, así que sin el pipe login y registro sin body daban 500 en vez de 400. Swagger y `listen` se quedan en `main.ts`.
+- **Pendiente:** borrar los `@UseGuards(JwtGuard, RolesGuard)` repetidos en cada controlador; con los guards globales sobran. Protegido por los e2e.
 
 ---
 

@@ -1,10 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import {
-  Controller,
-  Get,
-  INestApplication,
-  ValidationPipe,
-} from '@nestjs/common';
+import { Controller, Get, INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { App } from 'supertest/types';
 import * as jwt from 'jsonwebtoken';
@@ -13,6 +8,7 @@ import { CentroMedico } from './../src/centros-medicos/entities/centro-medico.en
 import { Especialidad } from './../src/especialidades/entities/especialidad.entity';
 import { Medico } from './../src/medicos/entities/medico.entity';
 import { AppModule } from './../src/app.module';
+import { configurarApp } from './../src/configurar-app';
 
 // Ruta "nueva" que alguien agregó sin @Public(), sin @UseGuards y sin @Roles.
 // Solo existe en este test: representa el olvido que la 02c quiere cerrar.
@@ -38,14 +34,7 @@ describe('Rutas protegidas por defecto (e2e)', () => {
     }).compile();
 
     app = moduleFixture.createNestApplication();
-    // Igual que src/main.ts: sin esto, login y registro sin body dan 500 y no 400.
-    app.useGlobalPipes(
-      new ValidationPipe({
-        whitelist: true,
-        transform: true,
-        forbidNonWhitelisted: true,
-      }),
-    );
+    configurarApp(app);
     await app.init();
 
     ds = app.get(DataSource);

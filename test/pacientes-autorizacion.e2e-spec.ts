@@ -8,6 +8,7 @@ import { Usuario } from './../src/usuarios/entities/usuario.entity';
 import { Paciente } from './../src/pacientes/entities/paciente.entity';
 import { RolUsuario } from './../src/usuarios/rol-usuario.enum';
 import { AppModule } from './../src/app.module';
+import { configurarApp } from './../src/configurar-app';
 
 describe('Datos de pacientes protegidos (e2e)', () => {
   let app: INestApplication<App>;
@@ -18,6 +19,7 @@ describe('Datos de pacientes protegidos (e2e)', () => {
     }).compile();
 
     app = moduleFixture.createNestApplication();
+    configurarApp(app);
     await app.init();
   });
 
