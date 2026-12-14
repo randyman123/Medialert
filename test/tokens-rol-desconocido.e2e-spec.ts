@@ -41,4 +41,15 @@ describe('Tokens con rol desconocido rechazados (e2e)', () => {
       });
     },
   );
+
+  it('con rol SUPERADMIN, GET /especialidades sigue respondiendo 200', async () => {
+    const sinToken = await request(app.getHttpServer()).get('/especialidades');
+
+    const res = await request(app.getHttpServer())
+      .get('/especialidades')
+      .set('Authorization', `Bearer ${tokenCon('SUPERADMIN')}`);
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual(sinToken.body);
+  });
 });
