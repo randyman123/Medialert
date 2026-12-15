@@ -1,6 +1,6 @@
 # 02 · Autorización
 
-> Estado: división aceptada (orden 02a → 02b → 02c → 02d). **02a terminada** (aprobada 2026-12-10, terminada 2026-12-11); **02b terminada** (aprobada 2026-12-11, terminada 2026-12-11); **02c terminada** (aprobada 2026-12-12, terminada 2026-12-12); **02d aprobada** (2026-12-12).
+> Estado: división aceptada (orden 02a → 02b → 02c → 02d). **02a terminada** (aprobada 2026-12-10, terminada 2026-12-11); **02b terminada** (aprobada 2026-12-11, terminada 2026-12-11); **02c terminada** (aprobada 2026-12-12, terminada 2026-12-12); **02d terminada** (aprobada 2026-12-12, terminada 2026-12-14).
 > Decisiones: "personal autorizado" = ADMIN y RECEPCION (sin MEDICO); el paciente recibe 403 también en su propia ficha por ahora; 02a y 02b se prueban con un e2e y tokens firmados con el secreto de test. En la 02b, los GET de centros médicos y bloques siguen públicos; el refactor `ROLES_PERSONAL` va antes del primer test y solo reemplaza las copias exactas de ADMIN + RECEPCION (alcance A). En la 02c (2026-12-12), `GET /` queda público como health check, y la 02c se divide en 02c (rutas protegidas por defecto) y 02d (rol del token). La 02d valida solo el rol; comprobar el usuario contra la base queda para más adelante. En la 02d (2026-12-12), un token con rol desconocido responde 401 (el token no es válido); las rutas públicas siguen ignorando el token; el e2e va en un archivo propio, como en 02a y 02b.
 > Contexto: `docs/auditoria.md`, §2 Autorización (hallazgos críticos y altos) y mejora 1 (§6).
 
@@ -17,7 +17,7 @@ La historia original ("solo el personal autorizado accede a datos de pacientes y
   - Al refinarla (2026-12-12) necesitaba más de 3 criterios, así que se separó la 02d.
 - **02d · Tokens con rol desconocido rechazados.** Como clínica, quiero que la API rechace los tokens cuyo rol no existe en el sistema, para que un token manipulado o antiguo no entre a ninguna parte. *(Solo valida el rol contra `RolUsuario`; comprobar el usuario contra la base, por cuentas borradas o con el rol bajado, queda para más adelante.)*
 
-Seguimos con **02d** (aprobada, lista para /pair).
+Historia 02 terminada: 02a, 02b, 02c y 02d listas.
 
 ---
 
@@ -25,9 +25,9 @@ Seguimos con **02d** (aprobada, lista para /pair).
 Como clínica, quiero que la API rechace los tokens cuyo rol no existe en el sistema, para que un token manipulado o antiguo no entre a ninguna parte.
 
 ## Criterios de aceptación
-- [ ] Dado que tengo un token bien firmado pero con un rol que no existe (por ejemplo `SUPERADMIN`, o `admin` en minúsculas), cuando llamo a una ruta protegida, entonces recibo 401 y ningún dato.
-- [ ] Dado que tengo un token con cualquiera de los roles que existen (ADMIN, RECEPCION, MEDICO, PACIENTE), cuando llamo a las rutas, entonces responden igual que hoy (los e2e de 02a, 02b y 02c siguen en verde).
-- [ ] Dado que tengo un token con un rol que no existe, cuando llamo a una ruta pública, entonces funciona igual que hoy.
+- [x] Dado que tengo un token bien firmado pero con un rol que no existe (por ejemplo `SUPERADMIN`, o `admin` en minúsculas), cuando llamo a una ruta protegida, entonces recibo 401 y ningún dato.
+- [x] Dado que tengo un token con cualquiera de los roles que existen (ADMIN, RECEPCION, MEDICO, PACIENTE), cuando llamo a las rutas, entonces responden igual que hoy (los e2e de 02a, 02b y 02c siguen en verde).
+- [x] Dado que tengo un token con un rol que no existe, cuando llamo a una ruta pública, entonces funciona igual que hoy.
 
 ## Plan
 - Un e2e en su propio archivo, con tokens firmados con el secreto de test: un rol inventado y el mismo rol en minúsculas, contra una ruta protegida que hoy responde 403 con esos tokens. Comprueba 401 y que no vuelve ningún dato.

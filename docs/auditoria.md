@@ -178,3 +178,19 @@ Hallazgos del code review de la rama `fix/demo-segura` tras la historia 02c (202
 1. 🟢 **`@UseGuards` redundantes nuevos.** La rama añade `@UseGuards(JwtGuard, RolesGuard)` en `centros-medicos.controller.ts`, `pacientes.controller.ts` (a nivel de clase) y `bloques-horarios.controller.ts`, aunque los guards ya son globales. Cada petición los ejecuta dos veces. En rutas nuevas basta con `@Roles(...)` y `@ApiBearerAuth()`; los existentes entran en la limpieza pendiente.
 2. 🟢 **`eslint-disable` innecesario.** En `reservas.controller.ts` (línea 20), el `eslint-disable-next-line @typescript-eslint/no-unused-vars` sobre la importación de `PaginacionDto` sobra porque `listar` la usa. Si deja de usarse, el lint no lo avisaría. Arreglo propuesto: quitar el comentario.
 3. 🟢 **Host y puerto de la base fijos en el e2e.** `test/e2e-env.ts` sobrescribe `DB_HOST`/`DB_PORT`/`DB_USER` sin forma de cambiarlos; solo `E2E_DB_ROOT_PASS` se puede ajustar. El e2e solo corre contra el MySQL de docker-compose (`localhost:3307`), lo que impediría usarlo en un CI con MySQL como servicio. Arreglo propuesto: aceptar `E2E_DB_HOST`/`E2E_DB_PORT` manteniendo `DB_NAME` fijo en `medialert_test`.
+
+Hallazgo durante la historia 02d (2026-12-12, rama `fix/demo-segura`). Ya existía antes de la 02d:
+
+1. 🟢 **Error de ESLint en `jwt.guard.ts`.** En la línea 33, `const req = ctx.switchToHttp().getRequest();` da `@typescript-eslint/no-unsafe-assignment`, porque `getRequest()` sin tipo devuelve `any`. El `eslint-disable` del inicio del archivo solo cubre `no-unsafe-member-access`. Arreglo propuesto: tipar la petición (`getRequest<{ headers: Record<string, string | undefined>; usuario?: JwtUsuario }>()`). Es un refactor aparte, protegido por los e2e de la 02.
+
+Hallazgos del code review tras la 02d (2026-12-15, rama `fix/demo-segura`). Ninguno lo introdujo la rama; los demás hallazgos de esa revisión ya estaban anotados arriba (`ParseIntPipe` en centros médicos, `limit` de auditoría y `@UseGuards` redundantes).
+
+**Problemas previos**
+
+1. 🟡 **`sub` del token poco estricto.** `JwtGuard` (`jwt.guard.ts`, líneas 62–71) acepta cualquier `sub` que se convierta en un número finito. Un token bien firmado con `sub: ""` queda como usuario 0, y también pasan los negativos y valores como `"0x1"`. La 02d lo dejó fuera de alcance a propósito. Arreglo propuesto: exigir un entero positivo (`Number.isInteger(id) && id > 0`), en una historia pequeña con su propio e2e.
+2. 🟡 **`GET /bloques-horarios` sin límites.** La ruta es pública y `bloques-horarios.controller.ts` (líneas 62–68) convierte `pagina` y `limite` con `Number()` sin tope ni validación. Con `?limite=1000000` cualquiera se lleva la tabla entera, y con `?limite=abc` llega `NaN` a `take`. Arreglo propuesto: un DTO de query con `@IsInt`, `@Min` y `@Max`, como `PaginacionDto`.
+
+**Detalles menores**
+
+1. 🟢 **S3 encendido en el e2e.** `test/e2e-env.ts` (líneas 30–34) define todas las variables `AWS_*` apuntando a LocalStack, así que `S3Service` arranca encendido. Un e2e futuro contra `/s3/*` intentaría conectarse a `localhost:4566` y fallaría si LocalStack no está corriendo, en vez de recibir el 503 documentado. Arreglo propuesto: dejar vacías las variables `AWS_*` en el e2e para que S3 quede apagado.
+2. 🟢 **El chequeo `_test` no revisa la base que usa la app.** `test/global-setup-e2e.ts` (línea 13) valida la constante `BASE_DATOS_TEST`, no `process.env.DB_NAME`. Hoy son iguales, pero si alguien cambia `e2e-env.ts` para que `DB_NAME` venga del entorno, el setup recrearía `medialert_test` mientras la app escribe en otra base. Arreglo propuesto: comprobar también que `process.env.DB_NAME === BASE_DATOS_TEST`.
