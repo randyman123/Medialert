@@ -6,6 +6,7 @@ import {
   Patch,
   Param,
   Delete,
+  ParseIntPipe,
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth } from '@nestjs/swagger';
@@ -38,23 +39,26 @@ export class CentrosMedicosController {
 
   @Get(':id')
   @Public()
-  obtener(@Param('id') id: string) {
-    return this.servicio.obtener(Number(id));
+  obtener(@Param('id', ParseIntPipe) id: number) {
+    return this.servicio.obtener(id);
   }
 
   @Patch(':id')
   @ApiBearerAuth()
   @UseGuards(JwtGuard, RolesGuard)
   @Roles(...ROLES_PERSONAL)
-  actualizar(@Param('id') id: string, @Body() dto: ActualizarCentroMedicoDto) {
-    return this.servicio.actualizar(Number(id), dto);
+  actualizar(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: ActualizarCentroMedicoDto,
+  ) {
+    return this.servicio.actualizar(id, dto);
   }
 
   @Delete(':id')
   @ApiBearerAuth()
   @UseGuards(JwtGuard, RolesGuard)
   @Roles(...ROLES_PERSONAL)
-  eliminar(@Param('id') id: string) {
-    return this.servicio.eliminar(Number(id));
+  eliminar(@Param('id', ParseIntPipe) id: number) {
+    return this.servicio.eliminar(id);
   }
 }
