@@ -45,7 +45,7 @@ Como personal de la clínica, quiero que al borrar un centro con médicos, o al 
 ---
 
 ## Decisiones para 03b, 03c y 03d (se refinan al llegar a cada una)
-- **03b, auditoría:** el tope de `limit` es 100; un valor fuera de rango (o que no sea un entero) responde 400. Por defecto siguen siendo 50. Pendiente al refinar: si el parámetro sigue llamándose `limit` (hoy el frontend no lo usa).
+- **03b, auditoría:** el tope de `limit` es 100; un valor fuera de rango (o que no sea un entero) responde 400. Por defecto siguen siendo 50. El parámetro pasa a llamarse `limite`, como en `PaginacionDto` (decidido 2026-12-15; hoy el frontend no lo usa).
 - **03b, bloques horarios:** un DTO de query con la paginación de `PaginacionDto` (página desde 1, límite de 1 a 100, por defecto 10; igual que hoy) que declara también todos los filtros actuales (`estado`, `medicoId`, `desde`, `hasta`, `modalidad`), porque `forbidNonWhitelisted` rechazaría los que falten. Hoy el frontend no llama a esta ruta.
 - **03c, CORS:** un origen no permitido no responde 500, la respuesta no trae `Access-Control-Allow-Origin` y queda un aviso en el log con el origen rechazado.
 - **03d, `sub`:** se acepta exactamente lo que produce el login, comprobado con un test que use un token obtenido de un login real. Revisión del código (2026-12-15):
@@ -53,4 +53,5 @@ Como personal de la clínica, quiero que al borrar un centro con médicos, o al 
   - `Usuario.id` es una columna `bigint`, y la configuración de TypeORM no fija `bigNumberStrings`/`supportBigNumbers`. Con el driver de MySQL, los `bigint` leídos de la base suelen llegar como **texto** (`"5"`), aunque la entidad diga `number`. Si es así, el login firma `sub: "5"`, no `sub: 5`.
   - El registro también firma un token, pero con el id que devuelve el `save` del insert, que podría ser un número. El login y el registro podrían firmar tipos distintos.
   - El guard de hoy acepta los dos (número o texto convertible).
-  - **Sin confirmar:** el tipo real se ve en la fase Rojo de la 03d, con el test del login real. Propuesta si se confirma: aceptar un entero positivo como número o como texto de solo dígitos (`"5"`), y rechazar con 401 `""`, `"0"`, `0`, negativos, decimales y textos como `"0x1"`. Si el login y el registro dan tipos distintos, decidir antes si se unifica en el login (eso sería otra historia).
+  - **Sin confirmar:** el tipo real se ve en la fase Rojo de la 03d, con el test del login real.
+  - **Decidido (2026-12-15):** se acepta un entero positivo como número (`5`) o como texto de solo dígitos (`"5"`); todo lo demás responde 401 (`""`, `"0"`, `0`, negativos, decimales, textos como `"0x1"`). Si el login y el registro firman tipos distintos, unificarlo va en otra historia, no en la 03d.
