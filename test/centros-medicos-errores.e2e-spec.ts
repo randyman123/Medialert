@@ -71,4 +71,37 @@ describe('Centros médicos con errores claros (e2e)', () => {
       );
     },
   );
+
+  // GET es pública. PATCH y DELETE necesitan sesión de personal:
+  // sin sesión responderían 401 antes de mirar el id.
+  it.each([
+    ['sin sesión, GET', 'get', false],
+    ['como ADMIN, PATCH', 'patch', true],
+    ['como ADMIN, DELETE', 'delete', true],
+  ] as const)(
+    '%s /centros-medicos/abc responde 400',
+    async (_nombre, metodo, conSesion) => {
+      let peticion = request(app.getHttpServer())[metodo](
+        '/centros-medicos/abc',
+      );
+      if (conSesion) {
+        const token = jwt.sign(
+          { sub: 1, rol: 'ADMIN' },
+          process.env.JWT_SECRETO!,
+        );
+        peticion = peticion.set('Authorization', `Bearer ${token}`);
+      }
+
+      const res = await peticion.send(
+        metodo === 'patch' ? { nombre: 'Centro Válido' } : undefined,
+      );
+
+      expect(res.status).toBe(400);
+      expect(res.body).toEqual({
+        statusCode: 400,
+        message: expect.any(String) as unknown,
+        error: 'Bad Request',
+      });
+    },
+  );
 });
