@@ -185,5 +185,20 @@ describe('Listados con límite (e2e)', () => {
 
       expect(res.status).toBe(400);
     });
+
+    it.each([
+      'estado=FOO',
+      'modalidad=foo',
+      'medicoId=abc',
+      'medicoId=0',
+      'medicoId=-1',
+      'medicoId=1.5',
+    ])('sin sesión, GET /bloques-horarios?%s responde 400', async (query) => {
+      const res = await request(app.getHttpServer()).get(
+        `/bloques-horarios?${query}`,
+      );
+
+      expect(res.status).toBe(400);
+    });
   });
 });
