@@ -1,0 +1,56 @@
+# 03 · Errores claros y validaciones
+
+> Estado: división aceptada (orden 03a → 03b → 03c → 03d, separadas). **03a aprobada** (2026-12-15); 03b, 03c y 03d pendientes de refinar.
+> Decisiones (2026-12-15): texto del 409 aceptado; decisiones de 03b, 03c y 03d anotadas al final.
+> Contexto: `docs/auditoria.md`, §2 "Validación de DTOs" y "CORS / HTTP", mejora 4 (§6) y "Pendientes del code review" (02b, 02c y tras la 02d).
+
+## División propuesta
+
+La historia original ("errores claros y validaciones") junta cinco arreglos de cuatro zonas distintas: necesitaría unos 8 criterios. Se propone dividirla en cuatro historias pequeñas, cada una con su propio e2e:
+
+- **03a · Centros médicos con errores claros.** Como personal de la clínica, quiero que al borrar un centro con médicos, o al pedir un centro con un id que no es un número, la API me diga qué pasó (409 o 400), para entender el error en vez de recibir un 500 o un 404 confuso.
+- **03b · Listados con límite.** Como dueño de la demo, quiero que los listados de auditoría y de bloques horarios rechacen tamaños de página absurdos o que no son números, para que nadie pueda llevarse la tabla entera de una vez ni provocar errores con `NaN`.
+- **03c · CORS sin 500.** Como dueño de la demo, quiero que una petición desde un origen no permitido se rechace sin un error 500, para que el log no se llene de trazas falsas y el rechazo se vea limpio.
+- **03d · Tokens con usuario inválido rechazados.** Como clínica, quiero que la API rechace los tokens cuyo usuario (`sub`) no es un entero positivo, para que un token manipulado no entre como "usuario 0" o con un id raro.
+
+Orden sugerido: 03a primero (la auditoría lo anota dos veces y pide una historia con su propio test), luego 03b, 03c y 03d.
+
+---
+
+## Historia (03a)
+Como personal de la clínica, quiero que al borrar un centro con médicos, o al pedir un centro con un id que no es un número, la API me diga qué pasó (409 o 400), para entender el error en vez de recibir un 500 o un 404 confuso.
+
+## Criterios de aceptación
+- [ ] Dado que tengo sesión como ADMIN o RECEPCION y existe un centro médico con al menos un médico, cuando intento borrarlo, entonces recibo 409 con un mensaje que explica que tiene médicos, y el centro y sus médicos siguen ahí.
+- [ ] Dado que uso un id que no es un número entero (por ejemplo `abc`), cuando pido, modifico o borro `/centros-medicos/abc` (con la sesión que cada ruta exige), entonces recibo 400.
+- [ ] Dado que el centro no tiene médicos y el id es válido, cuando lo pido, modifico o borro, entonces funciona igual que hoy (el e2e de la 02b sigue en verde).
+
+## Plan
+- Un e2e en su propio archivo, contra la base de test: crea un centro con un médico, lo intenta borrar como personal y comprueba 409 y que el centro sigue en la base.
+- El mismo e2e llama a las tres rutas con `abc` y comprueba 400 (GET sin sesión, porque es pública; PATCH y DELETE como personal, porque sin sesión responden 401 antes de mirar el id).
+- Al borrar, el servicio revisa primero si el centro tiene médicos; si los tiene, responde "conflicto", igual que ya hace el borrado de bloques horarios con las reservas.
+- Las tres rutas validan que el id sea un entero, como los demás controladores.
+- Sin cambios en el frontend: hoy no borra centros médicos.
+
+## Fuera de alcance
+- La carrera entre la revisión y el borrado (si alguien crea un médico justo en medio, la clave foránea sigue protegiendo los datos; solo saldría un 500 muy improbable).
+- La carrera al borrar un bloque horario (auditoría, pendientes 02c punto 4): toca bloqueo pesimista y necesita su propia historia y su propio test.
+- `ParseIntPipe` en otros controladores (`agenda`, filtros de `bloques-horarios`).
+- Borrar los `@UseGuards` repetidos.
+
+## Sugerencias aceptadas
+- Texto del 409: "El centro médico tiene médicos asociados y no se puede eliminar". El test lo comprueba.
+- Copiar el estilo de `BloquesHorariosService.remove`, que ya responde 409 cuando el bloque tiene reservas: los dos borrados quedan consistentes, sin crear nada nuevo.
+
+---
+
+## Decisiones para 03b, 03c y 03d (se refinan al llegar a cada una)
+- **03b, auditoría:** el tope de `limit` es 100; un valor fuera de rango (o que no sea un entero) responde 400. Por defecto siguen siendo 50. Pendiente al refinar: si el parámetro sigue llamándose `limit` (hoy el frontend no lo usa).
+- **03b, bloques horarios:** un DTO de query con la paginación de `PaginacionDto` (página desde 1, límite de 1 a 100, por defecto 10; igual que hoy) que declara también todos los filtros actuales (`estado`, `medicoId`, `desde`, `hasta`, `modalidad`), porque `forbidNonWhitelisted` rechazaría los que falten. Hoy el frontend no llama a esta ruta.
+- **03c, CORS:** un origen no permitido no responde 500, la respuesta no trae `Access-Control-Allow-Origin` y queda un aviso en el log con el origen rechazado.
+- **03d, `sub`:** se acepta exactamente lo que produce el login, comprobado con un test que use un token obtenido de un login real. Revisión del código (2026-12-15):
+  - El login firma `{ sub: usuario.id }` (`autenticacion.service.ts`, `firmarToken`) sin convertir el id.
+  - `Usuario.id` es una columna `bigint`, y la configuración de TypeORM no fija `bigNumberStrings`/`supportBigNumbers`. Con el driver de MySQL, los `bigint` leídos de la base suelen llegar como **texto** (`"5"`), aunque la entidad diga `number`. Si es así, el login firma `sub: "5"`, no `sub: 5`.
+  - El registro también firma un token, pero con el id que devuelve el `save` del insert, que podría ser un número. El login y el registro podrían firmar tipos distintos.
+  - El guard de hoy acepta los dos (número o texto convertible).
+  - **Sin confirmar:** el tipo real se ve en la fase Rojo de la 03d, con el test del login real. Propuesta si se confirma: aceptar un entero positivo como número o como texto de solo dígitos (`"5"`), y rechazar con 401 `""`, `"0"`, `0`, negativos, decimales y textos como `"0x1"`. Si el login y el registro dan tipos distintos, decidir antes si se unifica en el login (eso sería otra historia).
