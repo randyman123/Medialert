@@ -1,7 +1,7 @@
 # 03 · Errores claros y validaciones
 
-> Estado: división aceptada (orden 03a → 03b → 03c → 03d, separadas). **03a aprobada** (2026-12-15); 03b, 03c y 03d pendientes de refinar.
-> Decisiones (2026-12-15): texto del 409 aceptado; decisiones de 03b, 03c y 03d anotadas al final.
+> Estado: división aceptada (orden 03a → 03b → 03c → 03d, separadas). **03a terminada** (2026-12-15); **03b aprobada** (2026-12-15); 03c y 03d pendientes de refinar.
+> Decisiones (2026-12-15): texto del 409 aceptado; en la 03b, `estado`, `modalidad` y `medicoId` inválidos también responden 400; decisiones de 03c y 03d anotadas al final.
 > Contexto: `docs/auditoria.md`, §2 "Validación de DTOs" y "CORS / HTTP", mejora 4 (§6) y "Pendientes del code review" (02b, 02c y tras la 02d).
 
 ## División propuesta
@@ -21,9 +21,9 @@ Orden sugerido: 03a primero (la auditoría lo anota dos veces y pide una histori
 Como personal de la clínica, quiero que al borrar un centro con médicos, o al pedir un centro con un id que no es un número, la API me diga qué pasó (409 o 400), para entender el error en vez de recibir un 500 o un 404 confuso.
 
 ## Criterios de aceptación
-- [ ] Dado que tengo sesión como ADMIN o RECEPCION y existe un centro médico con al menos un médico, cuando intento borrarlo, entonces recibo 409 con un mensaje que explica que tiene médicos, y el centro y sus médicos siguen ahí.
-- [ ] Dado que uso un id que no es un número entero (por ejemplo `abc`), cuando pido, modifico o borro `/centros-medicos/abc` (con la sesión que cada ruta exige), entonces recibo 400.
-- [ ] Dado que el centro no tiene médicos y el id es válido, cuando lo pido, modifico o borro, entonces funciona igual que hoy (el e2e de la 02b sigue en verde).
+- [x] Dado que tengo sesión como ADMIN o RECEPCION y existe un centro médico con al menos un médico, cuando intento borrarlo, entonces recibo 409 con un mensaje que explica que tiene médicos, y el centro y sus médicos siguen ahí.
+- [x] Dado que uso un id que no es un número entero (por ejemplo `abc`), cuando pido, modifico o borro `/centros-medicos/abc` (con la sesión que cada ruta exige), entonces recibo 400.
+- [x] Dado que el centro no tiene médicos y el id es válido, cuando lo pido, modifico o borro, entonces funciona igual que hoy (el e2e de la 02b sigue en verde).
 
 ## Plan
 - Un e2e en su propio archivo, contra la base de test: crea un centro con un médico, lo intenta borrar como personal y comprueba 409 y que el centro sigue en la base.
@@ -41,6 +41,38 @@ Como personal de la clínica, quiero que al borrar un centro con médicos, o al 
 ## Sugerencias aceptadas
 - Texto del 409: "El centro médico tiene médicos asociados y no se puede eliminar". El test lo comprueba.
 - Copiar el estilo de `BloquesHorariosService.remove`, que ya responde 409 cuando el bloque tiene reservas: los dos borrados quedan consistentes, sin crear nada nuevo.
+
+---
+
+## Historia (03b)
+Como dueño de la demo, quiero que los listados de auditoría y de bloques horarios rechacen tamaños de página absurdos o que no son números, para que nadie pueda llevarse la tabla entera de una vez ni provocar errores con `NaN`.
+
+## Criterios de aceptación
+- [ ] Dado que tengo sesión como ADMIN o RECEPCION, cuando pido la auditoría con un `limite` fuera de 1–100 o que no es un entero (por ejemplo `0`, `101`, `abc`), entonces recibo 400; y si no mando `limite`, recibo como máximo los 50 registros más recientes, como hoy.
+- [ ] Dado que pido el listado público de bloques horarios, cuando mando una `pagina` menor que 1 o un `limite` fuera de 1–100, o alguno que no es un entero (por ejemplo `limite=1000000` o `limite=abc`), entonces recibo 400.
+- [ ] Dado que pido el listado público de bloques horarios, cuando mando un `estado` que no es `DISPONIBLE`, `RESERVADO` ni `BLOQUEADO`, una `modalidad` que no es `PRESENCIAL` ni `TELEMEDICINA`, o un `medicoId` que no es un entero positivo (por ejemplo `estado=FOO`, `modalidad=foo`, `medicoId=abc`), entonces recibo 400.
+- [ ] Dado que pido los bloques horarios con valores válidos (con o sin `estado`, `medicoId`, `desde`, `hasta`, `modalidad`, `pagina`, `limite`), cuando llega la respuesta, entonces trae los mismos datos y el mismo `meta` que hoy (por defecto página 1 y límite 10).
+
+## Plan
+- Un e2e en su propio archivo, contra la base de test: pide la auditoría como personal con `limite` inválido (400) y sin `limite` (200, como máximo 50 registros).
+- El mismo e2e pide los bloques sin sesión con `pagina`, `limite`, `estado`, `modalidad` y `medicoId` inválidos (400), y con filtros válidos (200, con el `meta` esperado).
+- Auditoría: la ruta recibe un objeto de query con un solo campo, `limite` (entero de 1 a 100, por defecto 50), y deja de convertir el texto a mano.
+- Bloques horarios: la ruta usa el DTO de query que ya existe para este listado, con `desde` y `hasta` añadidos; deja de convertir cada parámetro con `Number()`.
+- Sin cambios en el frontend: hoy no llama a ninguna de las dos rutas.
+
+## Fuera de alcance
+- Paginar la auditoría (`pagina`, `meta`): solo se acota el tamaño.
+- Validar el formato de fecha de `desde` y `hasta`.
+- `ParseIntPipe` y DTOs de query en `agenda` y `telemedicina`.
+- Tipar `filtros: any` en `BloquesHorariosService.findAll`.
+- Borrar los `@UseGuards` repetidos.
+
+## Notas
+- Con el cambio de nombre, `?limit=` en auditoría pasa a responder 400 (`forbidNonWhitelisted`). El frontend no lo usa.
+
+## Sugerencias aceptadas
+- Reutilizar `ListarBloquesDto` (`src/bloques-horarios/dto/listar-bloques.dto.ts`), que ya existe y nadie usa, en vez de crear otro: evita dos DTOs para el mismo listado.
+- Un DTO propio de un solo campo para auditoría, sin reutilizar `PaginacionDto`: este trae `pagina` (que auditoría no usa) y su límite por defecto es 10, no 50.
 
 ---
 
