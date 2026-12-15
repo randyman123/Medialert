@@ -14,10 +14,10 @@ export class AuditoriaService {
     return this.repo.save(this.repo.create(data));
   }
 
-  listar(limit = 50) {
+  listar(limite: number) {
     return this.repo.find({
       order: { id: 'DESC' },
-      take: limit,
+      take: limite,
     });
   }
 }
