@@ -167,5 +167,23 @@ describe('Listados con límite (e2e)', () => {
         expect(body.meta).toEqual(metaEsperada);
       },
     );
+
+    it.each([
+      'pagina=0',
+      'pagina=-1',
+      'pagina=abc',
+      'pagina=1.5',
+      'limite=0',
+      'limite=101',
+      'limite=1000000',
+      'limite=abc',
+      'limite=1.5',
+    ])('sin sesión, GET /bloques-horarios?%s responde 400', async (query) => {
+      const res = await request(app.getHttpServer()).get(
+        `/bloques-horarios?${query}`,
+      );
+
+      expect(res.status).toBe(400);
+    });
   });
 });
