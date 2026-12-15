@@ -5,6 +5,10 @@ import { App } from 'supertest/types';
 import * as jwt from 'jsonwebtoken';
 import { DataSource } from 'typeorm';
 import { RegistroAuditoria } from './../src/auditoria/entities/registro-auditoria.entity';
+import { CentroMedico } from './../src/centros-medicos/entities/centro-medico.entity';
+import { Medico } from './../src/medicos/entities/medico.entity';
+import { BloqueHorario } from './../src/bloques-horarios/entities/bloques-horario.entity';
+import { ModalidadAtencion } from './../src/common/enums/modalidad-atencion.enum';
 import { AppModule } from './../src/app.module';
 import { configurarApp } from './../src/configurar-app';
 
@@ -74,5 +78,94 @@ describe('Listados con límite (e2e)', () => {
         Number(r.entidadId),
       ),
     ).toEqual(esperados);
+  });
+
+  describe('bloques horarios', () => {
+    let centro: CentroMedico;
+    let medicoA: Medico;
+    let medicoB: Medico;
+    // Bloques por nombre, para escribir a mano qué esperamos en cada caso.
+    const bloques: Record<string, BloqueHorario> = {};
+
+    beforeAll(async () => {
+      centro = await ds.getRepository(CentroMedico).save({
+        nombre: 'Centro Listado Bloques',
+        direccion: 'Calle Listado 100',
+      });
+      medicoA = await ds.getRepository(Medico).save({
+        nombreCompleto: 'Médico A Listado',
+        centroMedico: centro,
+      });
+      medicoB = await ds.getRepository(Medico).save({
+        nombreCompleto: 'Médico B Listado',
+        centroMedico: centro,
+      });
+
+      const T = ModalidadAtencion.TELEMEDICINA;
+      const P = ModalidadAtencion.PRESENCIAL;
+      // Con los filtros del caso completo (médico A, DISPONIBLE, TELEMEDICINA,
+      // de 2031-01-01 a 2031-12-31) solo pasan a2, a5 y a6.
+      const datos = [
+        ['a1', medicoA, '2030-06-10', 'DISPONIBLE', T], // antes de desde
+        ['a2', medicoA, '2031-03-10', 'DISPONIBLE', T],
+        ['a3', medicoA, '2031-03-11', 'RESERVADO', T], // otro estado
+        ['a4', medicoA, '2031-03-12', 'DISPONIBLE', P], // otra modalidad
+        ['a5', medicoA, '2031-03-13', 'DISPONIBLE', T],
+        ['a6', medicoA, '2031-03-14', 'DISPONIBLE', T],
+        ['a7', medicoA, '2032-06-10', 'DISPONIBLE', T], // después de hasta
+        ['b1', medicoB, '2031-03-15', 'DISPONIBLE', T], // otro médico
+      ] as const;
+      for (const [nombre, medico, dia, estado, modalidad] of datos) {
+        bloques[nombre] = await ds.getRepository(BloqueHorario).save({
+          medico,
+          inicio: new Date(`${dia}T10:00:00Z`),
+          fin: new Date(`${dia}T10:30:00Z`),
+          estado,
+          modalidad,
+        });
+      }
+    });
+
+    afterAll(async () => {
+      await ds
+        .getRepository(BloqueHorario)
+        .delete(Object.values(bloques).map((b) => b.id));
+      await ds.getRepository(Medico).delete([medicoA.id, medicoB.id]);
+      await ds.getRepository(CentroMedico).delete(centro.id);
+    });
+
+    // Las URLs son funciones porque los ids se crean en beforeAll.
+    it.each([
+      [
+        'solo con medicoId usa página 1 y límite 10',
+        () => `/bloques-horarios?medicoId=${medicoA.id}`,
+        ['a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'a7'],
+        { pagina: 1, limite: 10, total: 7, totalPaginas: 1 },
+      ],
+      [
+        'con todos los filtros, pagina=2 y limite=2 trae la segunda página',
+        () =>
+          `/bloques-horarios?medicoId=${medicoA.id}&estado=DISPONIBLE` +
+          '&modalidad=TELEMEDICINA&desde=2031-01-01&hasta=2031-12-31' +
+          '&pagina=2&limite=2',
+        ['a6'],
+        { pagina: 2, limite: 2, total: 3, totalPaginas: 2 },
+      ],
+    ])(
+      'sin sesión, GET /bloques-horarios %s',
+      async (_nombre, url, esperados, metaEsperada) => {
+        const res = await request(app.getHttpServer()).get(url());
+
+        expect(res.status).toBe(200);
+        const body = res.body as {
+          datos: { id: number | string }[];
+          meta: unknown;
+        };
+        expect(body.datos.map((b) => Number(b.id))).toEqual(
+          esperados.map((nombre) => Number(bloques[nombre].id)),
+        );
+        expect(body.meta).toEqual(metaEsperada);
+      },
+    );
   });
 });
