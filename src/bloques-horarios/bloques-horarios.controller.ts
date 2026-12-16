@@ -12,12 +12,7 @@ import {
 import { BloquesHorariosService } from './bloques-horarios.service';
 import { CreateBloquesHorarioDto } from './dto/create-bloques-horario.dto';
 import { ListarBloquesDto } from './dto/listar-bloques.dto';
-import {
-  ApiBearerAuth,
-  ApiOperation,
-  ApiQuery,
-  ApiTags,
-} from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtGuard } from '../autenticacion/jwt.guard';
 import { Roles } from '../autenticacion/roles.decorator';
 import { RolesGuard } from '../autenticacion/roles.guard';
@@ -43,17 +38,6 @@ export class BloquesHorariosController {
 
   @Get()
   @Public()
-  @ApiQuery({ name: 'estado', required: false })
-  @ApiQuery({ name: 'medicoId', required: false })
-  @ApiQuery({ name: 'desde', required: false })
-  @ApiQuery({ name: 'hasta', required: false })
-  @ApiQuery({
-    name: 'modalidad',
-    required: false,
-    enum: ['PRESENCIAL', 'TELEMEDICINA'],
-  })
-  @ApiQuery({ name: 'pagina', required: false })
-  @ApiQuery({ name: 'limite', required: false })
   listar(@Query() query: ListarBloquesDto) {
     return this.servicio.findAll(query);
   }

@@ -7,18 +7,11 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { BloqueHorario } from './entities/bloques-horario.entity';
 import { CreateBloquesHorarioDto } from './dto/create-bloques-horario.dto';
+import { ListarBloquesDto } from './dto/listar-bloques.dto';
 import { Medico } from '../medicos/entities/medico.entity';
 import { Reserva } from '../reservas/entities/reserva.entity';
 import { ConflictException } from '@nestjs/common';
 import { ModalidadAtencion } from '../common/enums/modalidad-atencion.enum';
-
-type FiltrosBloque = {
-  estado?: string;
-  medicoId?: number;
-  desde?: string; // ISO
-  hasta?: string; // ISO
-  modalidad?: ModalidadAtencion;
-};
 
 @Injectable()
 export class BloquesHorariosService {
@@ -58,9 +51,8 @@ export class BloquesHorariosService {
     return this.repo.save(bloque);
   }
 
-  async findAll(filtros: any) {
-    const pagina = filtros.pagina ?? 1;
-    const limite = filtros.limite ?? 10;
+  async findAll(filtros: ListarBloquesDto) {
+    const { pagina, limite } = filtros;
 
     const query = this.repo
       .createQueryBuilder('bloque')
