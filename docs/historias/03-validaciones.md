@@ -1,7 +1,7 @@
 # 03 · Errores claros y validaciones
 
-> Estado: división aceptada (orden 03a → 03b → 03c → 03d, separadas). **03a terminada** (2026-12-15); **03b terminada** (2026-12-15); 03c y 03d pendientes de refinar.
-> Decisiones (2026-12-15): texto del 409 aceptado; en la 03b, `estado`, `modalidad` y `medicoId` inválidos también responden 400; decisiones de 03c y 03d anotadas al final.
+> Estado: división aceptada (orden 03a → 03b → 03c → 03d, separadas). **03a terminada** (2026-12-15); **03b terminada** (2026-12-15); **03c aprobada** (2026-12-15); 03d pendiente de refinar.
+> Decisiones (2026-12-15): texto del 409 aceptado; en la 03b, `estado`, `modalidad` y `medicoId` inválidos también responden 400; en la 03c, el `OPTIONS` rechazado solo tiene que "no ser 500" (sin fijar el código) y el aviso usa el `Logger` de Nest con contexto `'CORS'`; decisiones de 03c y 03d anotadas al final.
 > Contexto: `docs/auditoria.md`, §2 "Validación de DTOs" y "CORS / HTTP", mejora 4 (§6) y "Pendientes del code review" (02b, 02c y tras la 02d).
 
 ## División propuesta
@@ -73,6 +73,36 @@ Como dueño de la demo, quiero que los listados de auditoría y de bloques horar
 ## Sugerencias aceptadas
 - Reutilizar `ListarBloquesDto` (`src/bloques-horarios/dto/listar-bloques.dto.ts`), que ya existe y nadie usa, en vez de crear otro: evita dos DTOs para el mismo listado.
 - Un DTO propio de un solo campo para auditoría, sin reutilizar `PaginacionDto`: este trae `pagina` (que auditoría no usa) y su límite por defecto es 10, no 50.
+
+---
+
+## Historia (03c)
+Como dueño de la demo, quiero que una petición desde un origen no permitido se rechace sin un error 500, para que el log no se llene de trazas falsas y el rechazo se vea limpio.
+
+## Criterios de aceptación
+- [ ] Dado un origen que no está en la lista permitida (por ejemplo `https://otro-sitio.example`), cuando hace una petición a una ruta pública (`GET /`) o la consulta previa del navegador (`OPTIONS`), entonces la respuesta no es 500 y no trae `Access-Control-Allow-Origin`.
+- [ ] Dado ese mismo origen no permitido, cuando llega la petición, entonces queda en el log un aviso (no un error con traza) que dice el origen rechazado.
+- [ ] Dado un origen permitido (por ejemplo `http://localhost:5173`) o una petición sin origen, cuando llega, entonces funciona igual que hoy: el origen permitido recibe `Access-Control-Allow-Origin` con su origen.
+
+## Plan
+- Un e2e en su propio archivo, contra la base de test, que arranca la app con la misma configuración que producción.
+- Pide `GET /` y `OPTIONS /` con un origen no permitido: comprueba que no es 500 y que no viene la cabecera; espía el log y comprueba un solo aviso con el origen.
+- El mismo e2e pide `GET /` con un origen local permitido y comprueba que la cabecera trae ese origen.
+- En la configuración de CORS, un origen no permitido deja de ser un error: se responde "no permitido" y se deja un aviso en el log con el origen.
+- Sin cambios en el frontend: siempre llama desde un origen permitido.
+
+## Fuera de alcance
+- Quitar los orígenes de localhost en producción (auditoría §2, "CORS / HTTP").
+- Responder 403 a los orígenes no permitidos: la protección de CORS la aplica el navegador.
+- Fijar el código del `OPTIONS` rechazado (probablemente 404): basta con que no sea 500.
+- Limitar cuántos avisos se escriben si un mismo origen insiste (un aviso por rechazo; rate limit del log).
+- Cambiar cómo se leen `CORS_ORIGINS`, `RENDER_EXTERNAL_URL` y `BACKEND_PUBLIC_URL`.
+
+## Notas
+- CORS lo aplica el navegador: el servidor igual procesa la petición de un origen no permitido; lo que cambia es que la respuesta sale sin `Access-Control-Allow-Origin` y el navegador no deja leerla.
+
+## Sugerencias aceptadas
+- Usar el `Logger` de Nest con contexto `'CORS'`, como otras partes de `src`: el aviso sale con el mismo formato que el resto del log y el test lo puede espiar sin tocar la consola.
 
 ---
 
