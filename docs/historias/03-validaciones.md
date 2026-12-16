@@ -1,6 +1,6 @@
 # 03 · Errores claros y validaciones
 
-> Estado: división aceptada (orden 03a → 03b → 03c → 03d, separadas). **03a terminada** (2026-12-15); **03b aprobada** (2026-12-15); 03c y 03d pendientes de refinar.
+> Estado: división aceptada (orden 03a → 03b → 03c → 03d, separadas). **03a terminada** (2026-12-15); **03b terminada** (2026-12-15); 03c y 03d pendientes de refinar.
 > Decisiones (2026-12-15): texto del 409 aceptado; en la 03b, `estado`, `modalidad` y `medicoId` inválidos también responden 400; decisiones de 03c y 03d anotadas al final.
 > Contexto: `docs/auditoria.md`, §2 "Validación de DTOs" y "CORS / HTTP", mejora 4 (§6) y "Pendientes del code review" (02b, 02c y tras la 02d).
 
@@ -48,10 +48,10 @@ Como personal de la clínica, quiero que al borrar un centro con médicos, o al 
 Como dueño de la demo, quiero que los listados de auditoría y de bloques horarios rechacen tamaños de página absurdos o que no son números, para que nadie pueda llevarse la tabla entera de una vez ni provocar errores con `NaN`.
 
 ## Criterios de aceptación
-- [ ] Dado que tengo sesión como ADMIN o RECEPCION, cuando pido la auditoría con un `limite` fuera de 1–100 o que no es un entero (por ejemplo `0`, `101`, `abc`), entonces recibo 400; y si no mando `limite`, recibo como máximo los 50 registros más recientes, como hoy.
-- [ ] Dado que pido el listado público de bloques horarios, cuando mando una `pagina` menor que 1 o un `limite` fuera de 1–100, o alguno que no es un entero (por ejemplo `limite=1000000` o `limite=abc`), entonces recibo 400.
-- [ ] Dado que pido el listado público de bloques horarios, cuando mando un `estado` que no es `DISPONIBLE`, `RESERVADO` ni `BLOQUEADO`, una `modalidad` que no es `PRESENCIAL` ni `TELEMEDICINA`, o un `medicoId` que no es un entero positivo (por ejemplo `estado=FOO`, `modalidad=foo`, `medicoId=abc`), entonces recibo 400.
-- [ ] Dado que pido los bloques horarios con valores válidos (con o sin `estado`, `medicoId`, `desde`, `hasta`, `modalidad`, `pagina`, `limite`), cuando llega la respuesta, entonces trae los mismos datos y el mismo `meta` que hoy (por defecto página 1 y límite 10).
+- [x] Dado que tengo sesión como ADMIN o RECEPCION, cuando pido la auditoría con un `limite` fuera de 1–100 o que no es un entero (por ejemplo `0`, `101`, `abc`), entonces recibo 400; y si no mando `limite`, recibo como máximo los 50 registros más recientes, como hoy.
+- [x] Dado que pido el listado público de bloques horarios, cuando mando una `pagina` menor que 1 o un `limite` fuera de 1–100, o alguno que no es un entero (por ejemplo `limite=1000000` o `limite=abc`), entonces recibo 400.
+- [x] Dado que pido el listado público de bloques horarios, cuando mando un `estado` que no es `DISPONIBLE`, `RESERVADO` ni `BLOQUEADO`, una `modalidad` que no es `PRESENCIAL` ni `TELEMEDICINA`, o un `medicoId` que no es un entero positivo (por ejemplo `estado=FOO`, `modalidad=foo`, `medicoId=abc`), entonces recibo 400.
+- [x] Dado que pido los bloques horarios con valores válidos (con o sin `estado`, `medicoId`, `desde`, `hasta`, `modalidad`, `pagina`, `limite`), cuando llega la respuesta, entonces trae los mismos datos y el mismo `meta` que hoy (por defecto página 1 y límite 10).
 
 ## Plan
 - Un e2e en su propio archivo, contra la base de test: pide la auditoría como personal con `limite` inválido (400) y sin `limite` (200, como máximo 50 registros).
@@ -64,7 +64,7 @@ Como dueño de la demo, quiero que los listados de auditoría y de bloques horar
 - Paginar la auditoría (`pagina`, `meta`): solo se acota el tamaño.
 - Validar el formato de fecha de `desde` y `hasta`.
 - `ParseIntPipe` y DTOs de query en `agenda` y `telemedicina`.
-- Tipar `filtros: any` en `BloquesHorariosService.findAll`.
+- ~~Tipar `filtros: any` en `BloquesHorariosService.findAll`.~~ Hecho en el refactor de la 03b: ahora es `ListarBloquesDto`.
 - Borrar los `@UseGuards` repetidos.
 
 ## Notas
