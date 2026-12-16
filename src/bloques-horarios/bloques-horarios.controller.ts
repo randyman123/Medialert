@@ -11,6 +11,7 @@ import {
 } from '@nestjs/common';
 import { BloquesHorariosService } from './bloques-horarios.service';
 import { CreateBloquesHorarioDto } from './dto/create-bloques-horario.dto';
+import { ListarBloquesDto } from './dto/listar-bloques.dto';
 import {
   ApiBearerAuth,
   ApiOperation,
@@ -53,29 +54,8 @@ export class BloquesHorariosController {
   })
   @ApiQuery({ name: 'pagina', required: false })
   @ApiQuery({ name: 'limite', required: false })
-  listar(
-    @Query('estado') estado?: string,
-    @Query('medicoId') medicoId?: string,
-    @Query('desde') desde?: string,
-    @Query('hasta') hasta?: string,
-    @Query('modalidad') modalidad?: string,
-    @Query('pagina') pagina?: string,
-    @Query('limite') limite?: string,
-  ) {
-    const medicoIdNum = medicoId ? Number(medicoId) : undefined;
-
-    const paginaNum = pagina ? Number(pagina) : 1;
-    const limiteNum = limite ? Number(limite) : 10;
-
-    return this.servicio.findAll({
-      estado,
-      medicoId: medicoIdNum,
-      desde,
-      hasta,
-      modalidad,
-      pagina: paginaNum,
-      limite: limiteNum,
-    });
+  listar(@Query() query: ListarBloquesDto) {
+    return this.servicio.findAll(query);
   }
 
   @Delete(':id')

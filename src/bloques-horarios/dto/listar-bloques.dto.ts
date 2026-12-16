@@ -1,5 +1,5 @@
 import { Type } from 'class-transformer';
-import { IsIn, IsInt, IsOptional, Max, Min } from 'class-validator';
+import { IsIn, IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
 import { ModalidadAtencion } from '../../common/enums/modalidad-atencion.enum';
 
 export class ListarBloquesDto {
@@ -16,6 +16,14 @@ export class ListarBloquesDto {
   @IsOptional()
   @IsIn([ModalidadAtencion.PRESENCIAL, ModalidadAtencion.TELEMEDICINA])
   modalidad?: ModalidadAtencion;
+
+  @IsOptional()
+  @IsString()
+  desde?: string;
+
+  @IsOptional()
+  @IsString()
+  hasta?: string;
 
   @IsOptional()
   @Type(() => Number)
