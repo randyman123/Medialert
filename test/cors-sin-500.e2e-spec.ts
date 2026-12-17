@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ConsoleLogger, INestApplication } from '@nestjs/common';
+import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { App } from 'supertest/types';
 import { AppModule } from './../src/app.module';
@@ -8,6 +8,13 @@ import { configurarApp } from './../src/configurar-app';
 describe('CORS sin 500 (e2e)', () => {
   let app: INestApplication<App>;
   const ORIGEN_NO_PERMITIDO = 'https://otro-sitio.example';
+  const logFalso = {
+    log: jest.fn(),
+    warn: jest.fn(),
+    error: jest.fn(),
+    debug: jest.fn(),
+    verbose: jest.fn(),
+  };
 
   beforeAll(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
@@ -15,16 +22,13 @@ describe('CORS sin 500 (e2e)', () => {
     }).compile();
 
     app = moduleFixture.createNestApplication();
+    app.useLogger(logFalso);
     configurarApp(app);
     await app.init();
   });
 
   afterAll(async () => {
     await app.close();
-  });
-
-  afterEach(() => {
-    jest.restoreAllMocks();
   });
 
   it.each(['GET', 'OPTIONS'])(
@@ -44,19 +48,18 @@ describe('CORS sin 500 (e2e)', () => {
   );
 
   it('GET / desde un origen no permitido deja un solo aviso con el origen, sin error', async () => {
-    const aviso = jest.spyOn(ConsoleLogger.prototype, 'warn');
-    const error = jest.spyOn(ConsoleLogger.prototype, 'error');
+    jest.clearAllMocks();
 
     await request(app.getHttpServer())
       .get('/')
       .set('Origin', ORIGEN_NO_PERMITIDO);
 
-    expect(aviso).toHaveBeenCalledTimes(1);
-    expect(aviso).toHaveBeenCalledWith(
+    expect(logFalso.warn).toHaveBeenCalledTimes(1);
+    expect(logFalso.warn).toHaveBeenCalledWith(
       expect.stringContaining(ORIGEN_NO_PERMITIDO),
       'CORS',
     );
-    expect(error).not.toHaveBeenCalled();
+    expect(logFalso.error).not.toHaveBeenCalled();
   });
 
   it('GET / desde un origen permitido recibe Access-Control-Allow-Origin con ese origen', async () => {
