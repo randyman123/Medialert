@@ -46,7 +46,7 @@ export function configurarApp(app: INestApplication) {
         return;
       }
 
-      callback(new Error(`Origen no permitido por CORS: ${origin}`), false);
+      callback(null, false);
     },
     credentials: true,
   });
