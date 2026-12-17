@@ -117,3 +117,4 @@ Como dueño de la demo, quiero que una petición desde un origen no permitido se
   - El guard de hoy acepta los dos (número o texto convertible).
   - **Sin confirmar:** el tipo real se ve en la fase Rojo de la 03d, con el test del login real.
   - **Decidido (2026-12-15):** se acepta un entero positivo como número (`5`) o como texto de solo dígitos (`"5"`); todo lo demás responde 401 (`""`, `"0"`, `0`, negativos, decimales, textos como `"0x1"`). Si el login y el registro firman tipos distintos, unificarlo va en otra historia, no en la 03d.
+  - **Pendiente para otra historia (decidido 2026-12-17):** unificar el `sub` como texto, firmando siempre `String(usuario.id)` en `firmarToken`. El estándar de JWT define `sub` como texto, y así un mismo usuario recibe el mismo tipo entre por login o por registro. No va en la 03d.
