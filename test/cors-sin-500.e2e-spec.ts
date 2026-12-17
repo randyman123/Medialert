@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { INestApplication } from '@nestjs/common';
+import { ConsoleLogger, INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { App } from 'supertest/types';
 import { AppModule } from './../src/app.module';
@@ -23,6 +23,10 @@ describe('CORS sin 500 (e2e)', () => {
     await app.close();
   });
 
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
   it.each(['GET', 'OPTIONS'])(
     '%s / desde un origen no permitido no responde 500 ni trae Access-Control-Allow-Origin',
     async (metodo) => {
@@ -38,6 +42,22 @@ describe('CORS sin 500 (e2e)', () => {
       expect(res.headers['access-control-allow-origin']).toBeUndefined();
     },
   );
+
+  it('GET / desde un origen no permitido deja un solo aviso con el origen, sin error', async () => {
+    const aviso = jest.spyOn(ConsoleLogger.prototype, 'warn');
+    const error = jest.spyOn(ConsoleLogger.prototype, 'error');
+
+    await request(app.getHttpServer())
+      .get('/')
+      .set('Origin', ORIGEN_NO_PERMITIDO);
+
+    expect(aviso).toHaveBeenCalledTimes(1);
+    expect(aviso).toHaveBeenCalledWith(
+      expect.stringContaining(ORIGEN_NO_PERMITIDO),
+      'CORS',
+    );
+    expect(error).not.toHaveBeenCalled();
+  });
 
   it('GET / desde un origen permitido recibe Access-Control-Allow-Origin con ese origen', async () => {
     const res = await request(app.getHttpServer())
