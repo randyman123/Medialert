@@ -1,7 +1,9 @@
-import { INestApplication, ValidationPipe } from '@nestjs/common';
+import { INestApplication, Logger, ValidationPipe } from '@nestjs/common';
 
 // Configuración de la app que comparten main.ts y los e2e, para que los tests
 // se comporten como producción (por ejemplo, 400 y no 500 con un body inválido).
+
+const logger = new Logger('CORS');
 
 const LOCAL_CORS_ORIGINS = [
   'http://localhost:5173',
@@ -46,6 +48,7 @@ export function configurarApp(app: INestApplication) {
         return;
       }
 
+      logger.warn(`Origen no permitido por CORS: ${origin}`);
       callback(null, false);
     },
     credentials: true,
