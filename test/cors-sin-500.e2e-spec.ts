@@ -40,4 +40,22 @@ describe('CORS sin 500 (e2e)', () => {
       expect(res.headers['access-control-allow-origin']).toBeUndefined();
     },
   );
+
+  it('GET / desde un origen permitido recibe Access-Control-Allow-Origin con ese origen', async () => {
+    const res = await request(app.getHttpServer())
+      .get('/')
+      .set('Origin', 'http://localhost:5173');
+
+    expect(res.status).toBe(200);
+    expect(res.headers['access-control-allow-origin']).toBe(
+      'http://localhost:5173',
+    );
+  });
+
+  it('GET / sin origen funciona igual que hoy', async () => {
+    await request(app.getHttpServer())
+      .get('/')
+      .expect(200)
+      .expect('Hello World!');
+  });
 });
