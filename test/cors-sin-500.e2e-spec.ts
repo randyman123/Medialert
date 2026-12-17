@@ -30,9 +30,7 @@ describe('CORS sin 500 (e2e)', () => {
       const peticion =
         metodo === 'GET'
           ? servidor.get('/')
-          : servidor
-              .options('/')
-              .set('Access-Control-Request-Method', 'GET');
+          : servidor.options('/').set('Access-Control-Request-Method', 'GET');
 
       const res = await peticion.set('Origin', ORIGEN_NO_PERMITIDO);
 
