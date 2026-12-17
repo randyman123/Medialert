@@ -64,11 +64,11 @@ export class JwtGuard implements CanActivate {
       const id =
         typeof rawSub === 'number'
           ? rawSub
-          : typeof rawSub === 'string'
+          : typeof rawSub === 'string' && /^\d+$/.test(rawSub)
             ? Number(rawSub)
             : NaN;
 
-      if (!Number.isFinite(id)) {
+      if (!Number.isSafeInteger(id) || id <= 0) {
         throw new UnauthorizedException('Token inválido');
       }
 
