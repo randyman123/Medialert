@@ -1,4 +1,5 @@
 import { INestApplication, Logger, ValidationPipe } from '@nestjs/common';
+import { CorsOptions } from '@nestjs/common/interfaces/external/cors-options.interface';
 
 // Configuración de la app que comparten main.ts y los e2e, para que los tests
 // se comporten como producción (por ejemplo, 400 y no 500 con un body inválido).
@@ -52,7 +53,7 @@ export function configurarApp(app: INestApplication) {
       callback(null, false);
     },
     credentials: true,
-  });
+  } satisfies CorsOptions);
 
   app.useGlobalPipes(
     new ValidationPipe({
