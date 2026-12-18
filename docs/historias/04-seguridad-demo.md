@@ -1,0 +1,139 @@
+# 04 · Seguridad mínima para publicar la demo
+
+> Estado: **aprobada** (2026-12-18). Orden 04a → 04b → 04c → 04d → 04e → 04f, separadas.
+> Decisiones (2026-12-18): solo el PACIENTE demo tiene una contraseña visible; ADMIN y RECEPCION usan una contraseña secreta que viene de la configuración. La pantalla de login deja de mostrar admin@ y 123456. No se actualizan usuarios existentes: la base de Railway ya no existe y la nueva parte vacía. Swagger se enciende con `SWAGGER_ENABLED=true` y está apagado por defecto. Límite de login: 5 intentos por minuto por IP, sin que fallen los otros e2e que hacen login. Hay que preguntar antes de instalar cada dependencia (`@nestjs/throttler`, `helmet`). La 04d va antes que la 04e, y la 04f usa `ParseIntPipe`.
+> Contexto: `docs/auditoria.md`, §2 "Secretos", "Autorización" (contraseñas demo, `linkTelemedicina`, login sin rate limiting), "Validación de DTOs" (`agenda`), "CORS / HTTP" (helmet, Swagger) y mejoras 2, 4 y 5 (§6).
+
+## División
+
+La historia original junta seis arreglos de zonas distintas. Se divide en seis historias pequeñas, ordenadas por riesgo y cada una con su propio e2e:
+
+- **04a · Usuarios demo sin contraseña conocida** (🟠 alto).
+- **04b · Límite de intentos en el login** (🟡 medio).
+- **04c · El paciente no elige el link de telemedicina** (🟡 medio).
+- **04d · Swagger apagado por defecto** (🟡 medio-bajo).
+- **04e · Cabeceras de seguridad (helmet)** (🟢 bajo).
+- **04f · Validar `medicoId` en la agenda** (🟢 bajo).
+
+Datos del código que cambian el plan:
+- El seed solo crea un usuario si no existe todavía.
+- La pantalla de login muestra en público `admin@` y `paciente@` con `123456`.
+- El frontend no envía `linkTelemedicina`.
+- Swagger se configura en `main.ts`, fuera de la configuración que comparten los e2e.
+- No se usa `NODE_ENV` en ningún lugar del código.
+- `helmet` y `@nestjs/throttler` no están instalados.
+
+---
+
+## Historia (04a)
+Como responsable de la demo publicada, quiero que las cuentas de ADMIN y RECEPCION no tengan una contraseña escrita en el código ni en la pantalla de login, para que nadie pueda entrar como personal con una clave que está en GitHub.
+
+## Criterios de aceptación
+- [ ] Dado que no hay contraseñas de ADMIN y RECEPCION configuradas, cuando ejecuto el seed, entonces no se crean esos dos usuarios y la respuesta explica por qué.
+- [ ] Dado que configuré las contraseñas de ADMIN y RECEPCION, cuando ejecuto el seed, entonces `admin@medialert.cl` recibe 401 si inicia sesión con `123456` y entra con la contraseña configurada (lo mismo para `recepcion@medialert.cl`).
+- [ ] Dado que abro la pantalla de login, cuando miro las credenciales demo, entonces solo veo las del paciente demo; no aparece `admin@` ni `123456`.
+
+## Plan
+- El seed lee las contraseñas de ADMIN y RECEPCION de la configuración en vez de usar valores fijos.
+- Si falta alguna, el seed no crea a ese usuario y lo dice en la respuesta.
+- Documentar las variables nuevas en `.env.example`, sin valores reales.
+- La pantalla de login muestra solo las credenciales del paciente demo.
+- Un e2e que ejecuta el seed con y sin las contraseñas y prueba el login.
+
+## Por definir en /pair
+- Si `123456` debe desaparecer de la pantalla, el paciente demo necesita otra contraseña pública. Falta decidir cuál es y si sigue escrita en el código.
+- Si falta la contraseña de ADMIN o RECEPCION, ¿el seed crea igual el paciente demo y los datos de ejemplo? Propuesta: sí.
+
+## Fuera de alcance
+- Actualizar usuarios que ya existen: la base de producción parte vacía.
+- Cambiar el mínimo de 6 caracteres del registro.
+
+---
+
+## Historia (04b)
+Como usuario de MediAlert, quiero que el login frene los intentos repetidos, para que nadie pueda adivinar mi contraseña probando miles de veces.
+
+## Criterios de aceptación
+- [ ] Dado un cliente que ya hizo 5 intentos de login en el último minuto, cuando intenta otra vez, entonces recibe 429 con un mensaje claro, aunque la contraseña sea correcta.
+- [ ] Dado que un cliente está bloqueado, cuando otro cliente (otra IP) inicia sesión, entonces entra con normalidad.
+- [ ] Dado que pasó el minuto, cuando el cliente bloqueado vuelve a intentar, entonces el login responde como siempre.
+
+## Plan
+- Un límite de 5 peticiones por minuto por IP, solo en la ruta de login. Hay que preguntar antes de instalar `@nestjs/throttler`.
+- Activar "trust proxy" para contar la IP real detrás del proxy de Render; sin eso, todos los usuarios compartirían una IP y se bloquearían entre sí.
+- Revisar cuántos logins hace cada e2e existente. Si alguno pasa el límite, avisar antes de cambiar nada (los tests no se modifican para que pasen).
+- Un e2e que hace 6 intentos y comprueba el 429.
+
+## Fuera de alcance
+- Bloquear la cuenta tras varios fallos (estado guardado en la base).
+- Límite en el registro y en otras rutas.
+- Límite compartido entre varias instancias (Redis).
+
+---
+
+## Historia (04c)
+Como personal de la clínica, quiero que el link de la videollamada lo genere siempre el sistema, para que un paciente no pueda dejar un link de phishing en una reserva.
+
+## Criterios de aceptación
+- [ ] Dado un paciente con sesión, cuando reserva telemedicina enviando `linkTelemedicina`, entonces recibe 400 y no se crea la reserva.
+- [ ] Dado un paciente con sesión, cuando reserva telemedicina sin ese campo, entonces la reserva se crea con la sala que genera el sistema, igual que hoy.
+
+## Plan
+- Quitar el campo del DTO de reserva de telemedicina; la validación global ya responde 400 a los campos que sobran.
+- El servicio usa solo la sala que genera el sistema.
+- Quitar el campo del tipo del payload en el frontend (hoy no se envía).
+- Un e2e con los dos casos.
+
+## Fuera de alcance
+- La lógica de bloqueo pesimista de reservas no se toca.
+- Los links ya guardados en reservas existentes.
+
+---
+
+## Historia (04d)
+Como responsable de la demo, quiero que la documentación de la API no sea pública salvo que la encienda a propósito, para no regalar el mapa completo de rutas.
+
+## Criterios de aceptación
+- [ ] Dado que `SWAGGER_ENABLED` no es `true`, cuando alguien abre `/api`, entonces recibe 404.
+- [ ] Dado que `SWAGGER_ENABLED=true`, cuando abro `/api`, entonces veo la documentación como hoy.
+
+## Plan
+- Mover la configuración de Swagger a la configuración compartida, para que los e2e la usen igual que producción.
+- Encenderla solo si `SWAGGER_ENABLED=true`; documentarla en `.env.example` para desarrollo.
+- Un e2e con los dos casos.
+
+## Fuera de alcance
+- Proteger Swagger con usuario y contraseña.
+
+---
+
+## Historia (04e)
+Como usuario de MediAlert, quiero que la API responda con las cabeceras de seguridad estándar, para que el navegador me proteja de ataques comunes.
+
+## Criterios de aceptación
+- [ ] Dado cualquier petición a la API, cuando llega la respuesta, entonces incluye `X-Content-Type-Options: nosniff` y no incluye `X-Powered-By`.
+- [ ] Dado `SWAGGER_ENABLED=true`, cuando abro `/api`, entonces la página sigue cargando bien.
+
+## Plan
+- Agregar helmet en la configuración compartida. Hay que preguntar antes de instalar `helmet`.
+- Un e2e que revisa las cabeceras y que `/api` carga.
+
+## Fuera de alcance
+- Ajustar a mano la Content-Security-Policy del frontend (vive en Vercel).
+- Quitar los orígenes localhost de CORS en producción.
+
+---
+
+## Historia (04f)
+Como usuario que consulta la agenda, quiero un error claro si el médico no es un número válido, en vez de una respuesta rara.
+
+## Criterios de aceptación
+- [ ] Dado `GET /agenda?medicoId=abc&fecha=2026-03-16`, cuando la API responde, entonces responde 400.
+- [ ] Dado un `medicoId` válido, cuando consulto la agenda, entonces la respuesta es la misma de hoy.
+
+## Plan
+- Validar `medicoId` como entero con `ParseIntPipe`, igual que en los demás controladores.
+- Un e2e con los dos casos.
+
+## Fuera de alcance
+- Validar el formato de `fecha` (historia aparte, como `desde`/`hasta` en bloques horarios).
