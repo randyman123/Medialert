@@ -51,15 +51,15 @@ Los guards **no son globales** (no hay `APP_GUARD`): cada controller debe acorda
 ### Autorización (lo más grave)
 | Sev. | Hallazgo | Dónde |
 |---|---|---|
-| 🔴 Crítico | `GET /pacientes` y `GET /pacientes/:id` son públicos y devuelven pacientes con su relación `usuario` (nombre, correo, etc.). Cualquiera puede extraer datos de salud/PII paginando. | `src/pacientes/pacientes.controller.ts` |
-| 🔴 Crítico | `POST/PATCH/DELETE /centros-medicos` sin autenticación. | `src/centros-medicos/centros-medicos.controller.ts` |
-| 🔴 Crítico | `DELETE /bloques-horarios/:id` sin autenticación: cualquiera puede borrar la agenda. | `src/bloques-horarios/bloques-horarios.controller.ts:80` |
-| 🟠 Alto | `GET /reservas` no tiene `@Roles`, así que **un PACIENTE ve todas las reservas** de todos los pacientes. | `src/reservas/reservas.controller.ts:39` |
+| 🔴 Crítico | ✅ ~~`GET /pacientes` y `GET /pacientes/:id` son públicos y devuelven pacientes con su relación `usuario` (nombre, correo, etc.). Cualquiera puede extraer datos de salud/PII paginando.~~ **Resuelto en la historia 02a (2026-12-11):** las dos rutas exigen sesión (401 sin token) y rol de personal (403 para PACIENTE). | `src/pacientes/pacientes.controller.ts` |
+| 🔴 Crítico | ✅ ~~`POST/PATCH/DELETE /centros-medicos` sin autenticación.~~ **Resuelto en la historia 02b (2026-12-11):** crear, modificar y borrar exigen sesión y rol ADMIN o RECEPCION (401 sin sesión, 403 para PACIENTE). | `src/centros-medicos/centros-medicos.controller.ts` |
+| 🔴 Crítico | ✅ ~~`DELETE /bloques-horarios/:id` sin autenticación: cualquiera puede borrar la agenda.~~ **Resuelto en la historia 02b (2026-12-11):** exige sesión y rol ADMIN o RECEPCION (401 sin sesión, 403 para PACIENTE). | `src/bloques-horarios/bloques-horarios.controller.ts:80` |
+| 🟠 Alto | ✅ ~~`GET /reservas` no tiene `@Roles`, así que **un PACIENTE ve todas las reservas** de todos los pacientes.~~ **Resuelto en la historia 02a (2026-12-11):** `GET /reservas` declara `@Roles(...ROLES_PERSONAL)`; un PACIENTE recibe 403. | `src/reservas/reservas.controller.ts:39` |
 | 🟠 Alto | Contraseñas demo conocidas, más `POST /seed/bootstrap` público si el flag queda en `true` en Render. | `seed.controller.ts:33` |
 | 🟡 Medio | El PACIENTE puede enviar `linkTelemedicina` arbitrario en el DTO, lo que permite inyectar un link de phishing que verá el staff. | `telemedicina/dto/crear-reserva-telemedicina.dto.ts:22` |
 | 🟡 Medio | Login sin rate limiting ni bloqueo; contraseña mínima de 6 caracteres. | `autenticacion` |
 | 🟡 Medio | El JWT vive en `localStorage` (riesgo XSS), sin refresh ni revocación; `activo=false` no invalida tokens ya emitidos. | `frontend/src/services/token.service.ts` |
-| 🟢 Bajo | El rol del JWT se castea sin validarlo contra el enum. | `jwt.guard.ts` |
+| 🟢 Bajo | ✅ ~~El rol del JWT se castea sin validarlo contra el enum.~~ **Resuelto en la historia 02d (2026-12-14):** `JwtGuard` rechaza con 401 un rol que no está en `RolUsuario`. | `jwt.guard.ts` |
 
 ### Validación de DTOs
 - ✅ `ValidationPipe` global con `whitelist + forbidNonWhitelisted + transform`.
@@ -75,7 +75,7 @@ Los guards **no son globales** (no hay `APP_GUARD`): cada controller debe acorda
 
 ## 3. Calidad de código y deuda técnica
 - **`synchronize: true` en todos los entornos, producción incluida** (`app.module.ts:37`). Es la deuda más peligrosa: un cambio de entidad puede borrar columnas en Railway. No hay migraciones.
-- Guards no globales, lo que obliga a recordar `@UseGuards` en cada controller (causa directa de §2).
+- ✅ ~~Guards no globales, lo que obliga a recordar `@UseGuards` en cada controller (causa directa de §2).~~ **Resuelto en la historia 02c (2026-12-12):** `JwtGuard` y `RolesGuard` son `APP_GUARD` globales; las rutas exigen sesión salvo `@Public()` y responden 403 si no declaran `@Roles`.
 - **Lint**: `eslint src` da **98 errores y 8 warnings** (la mayoría prettier y `require-await`). `npm run lint` usa `--fix` y no sirve para CI.
 - **Typecheck**: el backend pasa con `tsconfig.build.json`. El `tsconfig.json` raíz no excluye `frontend/`, así que `tsc -p tsconfig.json` falla con errores del frontend. El frontend pasa `tsc` y `eslint`.
 - Imports absolutos `from 'src/...'` mezclados con relativos (`reservas.service.ts`, `auditoria.listener.ts`, `bloques-horarios.module.ts`, `medicos.module.ts`). Funcionan gracias al rewrite de Nest CLI, pero son frágiles.
@@ -104,7 +104,7 @@ Los guards **no son globales** (no hay `APP_GUARD`): cada controller debe acorda
 5. Un test de concurrencia de reserva contra MySQL real (docker): dos reservas simultáneas del mismo bloque y que solo una gane.
 
 ## 5. Riesgos del despliegue (Vercel + Render + Railway)
-1. 🔴 **El arranque en Render depende de las variables AWS.** `AwsModule` ya está en `main`/`origin/main` y `S3Service` lanza un error en el constructor si faltan `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` o `AWS_S3_BUCKET`. Si Render despliega `main` automáticamente sin esas variables, **el backend no arranca**. Hay que revisarlo en el panel de Render; desde el repo no se puede confirmar.
+1. ✅ ~~🔴 **El arranque en Render depende de las variables AWS.** `AwsModule` ya está en `main`/`origin/main` y `S3Service` lanza un error en el constructor si faltan `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` o `AWS_S3_BUCKET`. Si Render despliega `main` automáticamente sin esas variables, **el backend no arranca**. Hay que revisarlo en el panel de Render; desde el repo no se puede confirmar.~~ **Resuelto en la historia 01 (2026-12-08):** si falta alguna variable AWS, `S3Service` queda desactivado con un aviso en el log y `/s3/*` responde 503; el backend arranca igual. Revisar las variables en el panel de Render quedó fuera de su alcance.
 2. 🔴 `synchronize: true` contra la base MySQL de Railway (ver §3).
 3. 🟠 **Archivos clínicos en disco efímero de Render.** `mis-archivos` en `main` guarda en `storage/`. Sin un disco persistente (`STORAGE_BASE_DIR`), los archivos se pierden en cada deploy o reinicio, mientras la base sigue apuntando a ellos.
 4. 🟠 En el plan gratuito, Render duerme el servicio, así que el `@Cron` del pastillero no se ejecuta y los recordatorios no salen. Además hay cold starts de unos 30–50 s en la primera petición desde Vercel.
@@ -114,14 +114,14 @@ Los guards **no son globales** (no hay `APP_GUARD`): cada controller debe acorda
 8. 🟡 `VITE_API_URL` se fija en build time: si cambia la URL de Render, hay que volver a desplegar en Vercel.
 
 ## 6. Mejoras priorizadas (sin sobreingeniería)
-1. **Cerrar la autorización**: `JwtGuard` y `RolesGuard` como `APP_GUARD` globales, `@Public()` explícito en login, registro y catálogos GET, y roles en `pacientes`, `centros-medicos`, `bloques-horarios` DELETE y `GET /reservas`.
+1. ✅ ~~**Cerrar la autorización**: `JwtGuard` y `RolesGuard` como `APP_GUARD` globales, `@Public()` explícito en login, registro y catálogos GET, y roles en `pacientes`, `centros-medicos`, `bloques-horarios` DELETE y `GET /reservas`.~~ **Resuelto en las historias 02a, 02b y 02c (2026-12-11 y 2026-12-12):** guards globales, `@Public()` en las rutas públicas y roles en `pacientes`, `centros-medicos`, `DELETE /bloques-horarios` y `GET /reservas`.
 2. **Verificar producción**: variables AWS en Render, `SEED_BOOTSTRAP_ENABLED=false` y cambiar o eliminar los usuarios demo si existen.
 3. **`synchronize: false` en producción** y primera migración TypeORM generada del esquema actual.
 4. Quitar `linkTelemedicina` del DTO del paciente; usar `ParseIntPipe` y DTOs de query; `@Max` en `limite`.
 5. `helmet`, `@nestjs/throttler` en login, Swagger solo fuera de producción, orígenes de localhost solo en desarrollo.
 6. Tests: arreglar los specs, un e2e de autorización y los unitarios de reservas.
 7. CI mínimo con GitHub Actions: `lint` (sin `--fix`), `tsc`, `jest`.
-8. Hacer `AwsModule` tolerante: si falta la configuración, no romper el arranque y avisar con log, o cargarlo solo con un flag.
+8. ✅ ~~Hacer `AwsModule` tolerante: si falta la configuración, no romper el arranque y avisar con log, o cargarlo solo con un flag.~~ **Resuelto en la historia 01 (2026-12-08):** `S3Service` no rompe el arranque si falta la configuración; avisa en el log y `/s3/*` responde 503.
 9. Limpieza: `medialert.zip`, `src/.env.example`, `UsuariosController` vacío, imports `src/`, enums de estado y excluir `frontend` en el `tsconfig` raíz.
 
 ## 7. Ruta recomendada por fases
