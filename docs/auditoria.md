@@ -63,13 +63,13 @@ Los guards **no son globales** (no hay `APP_GUARD`): cada controller debe acorda
 
 ### Validación de DTOs
 - ✅ `ValidationPipe` global con `whitelist + forbidNonWhitelisted + transform`.
-- ❌ Varios controllers leen `@Query`/`@Param` como `string` y hacen `Number(...)` sin pipe (`agenda`, `bloques-horarios.listar`, `centros-medicos`). Eso produce `NaN` en queries. Hay que usar `ParseIntPipe` o DTOs de query.
-- `limite` de paginación: comprobar que `PaginacionDto` tenga `@Max`; si no, un cliente puede pedir `limite=100000`.
+- ❌ Varios controllers leen `@Query`/`@Param` como `string` y hacen `Number(...)` sin pipe (`agenda`, `bloques-horarios.listar`, `centros-medicos`). Eso produce `NaN` en queries. Hay que usar `ParseIntPipe` o DTOs de query. **En parte, resuelto en las historias 03a y 03b (2026-12-15):** `centros-medicos` usa `ParseIntPipe` en `GET`, `PATCH` y `DELETE` (03a), y `bloques-horarios.listar` usa `ListarBloquesDto` (03b). Pendiente: `agenda` sigue con `Number(medicoId)`.
+- ✅ ~~`limite` de paginación: comprobar que `PaginacionDto` tenga `@Max`; si no, un cliente puede pedir `limite=100000`.~~ **Resuelto en la historia 03b (2026-12-15):** `PaginacionDto` ya tenía `@Max(100)`; los listados que no lo usaban (auditoría y bloques horarios) ahora tienen tope de 1 a 100 y responden 400 fuera de rango.
 - Subida de archivos: el MIME se valida con el `mimetype` que declara el cliente, no con magic bytes. `S3Controller` no fija `limits.fileSize`.
 
 ### CORS / HTTP
 - ✅ Usa una allowlist con `CORS_ORIGINS` y añade siempre los orígenes de localhost, **también en producción** (riesgo bajo, pero innecesario).
-- Un origen rechazado lanza `Error`, lo que produce un 500 en vez de un rechazo limpio.
+- ✅ ~~Un origen rechazado lanza `Error`, lo que produce un 500 en vez de un rechazo limpio.~~ **Resuelto en la historia 03c (2026-12-16):** un origen no permitido responde sin cabeceras CORS, no da 500 y deja un aviso en el log.
 - Falta `helmet` y `trust proxy` (Render está detrás de un proxy).
 - Swagger público en producción.
 
@@ -117,7 +117,7 @@ Los guards **no son globales** (no hay `APP_GUARD`): cada controller debe acorda
 1. ✅ ~~**Cerrar la autorización**: `JwtGuard` y `RolesGuard` como `APP_GUARD` globales, `@Public()` explícito en login, registro y catálogos GET, y roles en `pacientes`, `centros-medicos`, `bloques-horarios` DELETE y `GET /reservas`.~~ **Resuelto en las historias 02a, 02b y 02c (2026-12-11 y 2026-12-12):** guards globales, `@Public()` en las rutas públicas y roles en `pacientes`, `centros-medicos`, `DELETE /bloques-horarios` y `GET /reservas`.
 2. **Verificar producción**: variables AWS en Render, `SEED_BOOTSTRAP_ENABLED=false` y cambiar o eliminar los usuarios demo si existen.
 3. **`synchronize: false` en producción** y primera migración TypeORM generada del esquema actual.
-4. Quitar `linkTelemedicina` del DTO del paciente; usar `ParseIntPipe` y DTOs de query; `@Max` en `limite`.
+4. Quitar `linkTelemedicina` del DTO del paciente; usar `ParseIntPipe` y DTOs de query; `@Max` en `limite`. **En parte, resuelto en las historias 03a y 03b (2026-12-15):** `ParseIntPipe` en `centros-medicos`, DTOs de query en auditoría y bloques horarios, y tope de `limite`. Pendiente: quitar `linkTelemedicina` del DTO del paciente y `ParseIntPipe` en `agenda`.
 5. `helmet`, `@nestjs/throttler` en login, Swagger solo fuera de producción, orígenes de localhost solo en desarrollo.
 6. Tests: arreglar los specs, un e2e de autorización y los unitarios de reservas.
 7. CI mínimo con GitHub Actions: `lint` (sin `--fix`), `tsc`, `jest`.

@@ -1,6 +1,6 @@
 # 01 · Arranque sin AWS
 
-> Estado: **aprobada** (2026-12-07).
+> Estado: **terminada** (aprobada 2026-12-07, terminada 2026-12-08).
 > Decisiones: `/s3/*` responde 503 si S3 está desactivado; una configuración a medias cuenta como "sin variables".
 > Contexto: `docs/auditoria.md`, mejora 8 (§6) y riesgo de despliegue 1 (§5).
 
@@ -8,9 +8,9 @@
 Como dueño de la demo, quiero que el backend arranque aunque no estén configuradas las variables AWS, para poder desplegarlo gratis sin S3.
 
 ## Criterios de aceptación
-- [ ] Dado que no están configuradas las variables AWS, cuando arranco el backend, entonces arranca y el resto de la API (login, reservas, etc.) responde con normalidad.
-- [ ] Dado que no están configuradas las variables AWS, cuando arranco el backend, entonces el log muestra un aviso claro de que S3 está desactivado y qué variables faltan.
-- [ ] Dado que S3 está desactivado, cuando un usuario ADMIN o RECEPCION llama a cualquier endpoint de archivos S3, entonces recibe un error claro de "servicio no disponible" (503), no un 500 genérico.
+- [x] Dado que no están configuradas las variables AWS, cuando arranco el backend, entonces arranca y el resto de la API (login, reservas, etc.) responde con normalidad.
+- [x] Dado que no están configuradas las variables AWS, cuando arranco el backend, entonces el log muestra un aviso claro de que S3 está desactivado y qué variables faltan.
+- [x] Dado que S3 está desactivado, cuando un usuario ADMIN o RECEPCION llama a cualquier endpoint de archivos S3, entonces recibe un error claro de "servicio no disponible" (503), no un 500 genérico.
 
 ## Plan
 - El servicio de S3 deja de lanzar un error al construirse: si falta alguna variable, queda "desactivado" y registra un aviso con las variables que faltan.
