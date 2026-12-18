@@ -1,6 +1,6 @@
 # 03 · Errores claros y validaciones
 
-> Estado: división aceptada (orden 03a → 03b → 03c → 03d, separadas). **03a terminada** (2026-12-15); **03b terminada** (2026-12-15); **03c terminada** (2026-12-16); 03d pendiente de refinar.
+> Estado: división aceptada (orden 03a → 03b → 03c → 03d, separadas). **03a terminada** (2026-12-15); **03b terminada** (2026-12-15); **03c terminada** (2026-12-16); **03d terminada** (2026-12-17).
 > Decisiones (2026-12-15): texto del 409 aceptado; en la 03b, `estado`, `modalidad` y `medicoId` inválidos también responden 400; en la 03c, el `OPTIONS` rechazado solo tiene que "no ser 500" (sin fijar el código) y el aviso usa el `Logger` de Nest con contexto `'CORS'`; decisiones de 03c y 03d anotadas al final.
 > Contexto: `docs/auditoria.md`, §2 "Validación de DTOs" y "CORS / HTTP", mejora 4 (§6) y "Pendientes del code review" (02b, 02c y tras la 02d).
 
@@ -103,6 +103,27 @@ Como dueño de la demo, quiero que una petición desde un origen no permitido se
 
 ## Sugerencias aceptadas
 - Usar el `Logger` de Nest con contexto `'CORS'`, como otras partes de `src`: el aviso sale con el mismo formato que el resto del log y el test lo puede espiar sin tocar la consola.
+
+---
+
+## Historia (03d)
+Como clínica, quiero que la API rechace los tokens cuyo usuario (`sub`) no es un entero positivo, para que un token manipulado no entre como "usuario 0" o con un id raro.
+
+## Criterios de aceptación
+- [x] Dado un token real obtenido del login, cuando lo uso en una ruta de paciente (`GET /reservas/mis`), entonces funciona igual que hoy (200).
+- [x] Dado un token real obtenido del registro, cuando lo uso en esa misma ruta, entonces también funciona (200).
+- [x] Dado un token bien firmado con un `sub` que no es un entero positivo (`""`, `"0"`, `0`, `-5`, `"-5"`, `1.5`, `"1.5"`, `"0x1"`, `"1e3"`, `" 5"`), cuando lo uso, entonces recibo 401 y ningún dato.
+
+## Plan
+- Un e2e en su propio archivo (`test/tokens-sub-invalido.e2e-spec.ts`), contra la base de test: registra un paciente, entra con login y usa los dos tokens reales; luego prueba los tokens fabricados con `sub` inválido.
+- En `JwtGuard`, un `sub` de texto solo se convierte si son solo dígitos, y el id tiene que ser un entero seguro mayor que cero.
+
+## Fuera de alcance
+- Unificar el tipo del `sub` entre login y registro (pendiente anotado en las decisiones).
+- Comprobar que el usuario del token existe en la base.
+
+## Notas
+- Antes del arreglo, un token con `sub: "0x1"` entraba como el usuario 1 y veía sus reservas (200 en el e2e). Los demás casos entraban al guard y respondían 404 en vez de 401.
 
 ---
 
