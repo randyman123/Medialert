@@ -40,9 +40,10 @@ Como responsable de la demo publicada, quiero que las cuentas de ADMIN y RECEPCI
 - La pantalla de login muestra solo las credenciales del paciente demo.
 - Un e2e que ejecuta el seed con y sin las contraseñas y prueba el login.
 
-## Por definir en /pair
-- Si `123456` debe desaparecer de la pantalla, el paciente demo necesita otra contraseña pública. Falta decidir cuál es y si sigue escrita en el código.
-- Si falta la contraseña de ADMIN o RECEPCION, ¿el seed crea igual el paciente demo y los datos de ejemplo? Propuesta: sí.
+## Decisiones (2026-12-18)
+- El paciente demo usa la contraseña `demo-medialert`, escrita en el código: es pública a propósito y la pantalla de login la muestra.
+- Si falta la contraseña de ADMIN o RECEPCION, el seed crea igual el paciente demo y los datos de ejemplo.
+- Revisado: la app no tiene ninguna ruta ni pantalla para cambiar la contraseña, así que un visitante no puede dejar afuera al resto cambiando la del paciente demo. Si algún día se agrega, hay que bloquearla para el paciente demo.
 
 ## Fuera de alcance
 - Actualizar usuarios que ya existen: la base de producción parte vacía.
