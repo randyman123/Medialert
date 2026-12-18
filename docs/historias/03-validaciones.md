@@ -69,6 +69,7 @@ Como dueño de la demo, quiero que los listados de auditoría y de bloques horar
 
 ## Notas
 - Con el cambio de nombre, `?limit=` en auditoría pasa a responder 400 (`forbidNonWhitelisted`). El frontend no lo usa.
+- Un parámetro vacío responde 400 en vez de usar el valor por defecto (anotado tras el code review de la historia 03, 2026-12-18): `?limite=` en auditoría, y `?pagina=` o `?limite=` en bloques horarios. `@IsOptional()` solo salta los valores ausentes; el texto vacío se convierte en `0` y no pasa `@Min(1)`. Antes, `limit=` en auditoría daba 50 registros y bloques usaba página 1 y límite 10. El frontend no llama a estas rutas.
 
 ## Sugerencias aceptadas
 - Reutilizar `ListarBloquesDto` (`src/bloques-horarios/dto/listar-bloques.dto.ts`), que ya existe y nadie usa, en vez de crear otro: evita dos DTOs para el mismo listado.
@@ -99,7 +100,8 @@ Como dueño de la demo, quiero que una petición desde un origen no permitido se
 - Cambiar cómo se leen `CORS_ORIGINS`, `RENDER_EXTERNAL_URL` y `BACKEND_PUBLIC_URL`.
 
 ## Notas
-- CORS lo aplica el navegador: el servidor igual procesa la petición de un origen no permitido; lo que cambia es que la respuesta sale sin `Access-Control-Allow-Origin` y el navegador no deja leerla.
+- CORS lo aplica el navegador: desde la 03c, el servidor procesa la petición de un origen no permitido (llega al controlador), pero la respuesta sale sin `Access-Control-Allow-Origin` y el navegador no deja leerla.
+- Corrección (code review de la historia 03, 2026-12-18): antes de la 03c esto no era así. El error en el callback de CORS cortaba la petición antes del controlador (con 500). Con la 03c, una petición simple desde otro sitio (por ejemplo, un formulario a una ruta pública como `POST /autenticacion/registrar`) sí ejecuta la acción. El riesgo es bajo: la API usa el token en la cabecera `Authorization`, no en cookies, así que otro sitio no puede actuar con la sesión de un usuario, y las rutas públicas ya se pueden llamar directo sin navegador. Responder 403 a estos orígenes queda como candidato a historia en `docs/auditoria.md` (pendientes).
 
 ## Sugerencias aceptadas
 - Usar el `Logger` de Nest con contexto `'CORS'`, como otras partes de `src`: el aviso sale con el mismo formato que el resto del log y el test lo puede espiar sin tocar la consola.
