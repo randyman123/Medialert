@@ -57,11 +57,10 @@ export class TelemedicinaService {
   }
 
   async reservar(dto: CrearReservaTelemedicinaDto, usuario: JwtUsuario) {
-    let linkTelemedicina = dto.linkTelemedicina ?? null;
+    let linkTelemedicina: string | undefined;
     const shouldCreateRoom =
-      !linkTelemedicina &&
-      (dto.generarSalaAutomaticamente ??
-        this.telemedicinaVideoService.shouldAutoCreateRoom());
+      dto.generarSalaAutomaticamente ??
+      this.telemedicinaVideoService.shouldAutoCreateRoom();
 
     if (shouldCreateRoom) {
       const bloque = await this.obtenerBloqueTelemedicina(dto.bloqueHorarioId);
@@ -79,7 +78,7 @@ export class TelemedicinaService {
     return this.reservasService.crearTelemedicina(
       {
         ...dto,
-        linkTelemedicina: linkTelemedicina ?? undefined,
+        linkTelemedicina,
       },
       usuario,
     );

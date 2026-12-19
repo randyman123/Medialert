@@ -4,7 +4,6 @@ import {
   IsInt,
   IsOptional,
   IsString,
-  IsUrl,
   MinLength,
 } from 'class-validator';
 
@@ -16,10 +15,6 @@ export class CrearReservaTelemedicinaDto {
   @IsString()
   @MinLength(3)
   motivo!: string;
-
-  @IsOptional()
-  @IsUrl()
-  linkTelemedicina?: string;
 
   @IsOptional()
   @IsBoolean()
