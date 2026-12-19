@@ -60,9 +60,9 @@ Como responsable de la demo publicada, quiero que las cuentas de ADMIN y RECEPCI
 Como usuario de MediAlert, quiero que el login frene los intentos repetidos, para que nadie pueda adivinar mi contraseña probando miles de veces.
 
 ## Criterios de aceptación
-- [ ] Dado un cliente que ya hizo 5 intentos de login en el último minuto, cuando intenta otra vez, entonces recibe 429 con un mensaje claro, aunque la contraseña sea correcta.
-- [ ] Dado que un cliente está bloqueado, cuando otro cliente (otra IP) inicia sesión, entonces entra con normalidad.
-- [ ] Dado que pasó el minuto, cuando el cliente bloqueado vuelve a intentar, entonces el login responde como siempre.
+- [x] Dado un cliente que ya hizo 5 intentos de login en el último minuto, cuando intenta otra vez, entonces recibe 429 con un mensaje claro, aunque la contraseña sea correcta.
+- [x] Dado que un cliente está bloqueado, cuando otro cliente (otra IP) inicia sesión, entonces entra con normalidad.
+- [x] Dado que pasó el minuto, cuando el cliente bloqueado vuelve a intentar, entonces el login responde como siempre.
 
 ## Plan
 - Un límite de 5 peticiones por minuto por IP, solo en la ruta de login. Hay que preguntar antes de instalar `@nestjs/throttler`.
@@ -82,7 +82,10 @@ Como usuario de MediAlert, quiero que el login frene los intentos repetidos, par
   3. Pasado el minuto, la IP bloqueada vuelve a iniciar sesión.
   4. Inventar IPs en `X-Forwarded-For` no evita el límite (agregado a los criterios originales).
   5. Con `TRUST_PROXY_SALTOS` inválido no confía en ningún proxy y avisa en el log (agregado a los criterios originales).
-- Verificación manual: el mensaje se ve bien en la pantalla de login y, en Render, dos redes distintas no se bloquean entre sí.
+
+## Pendientes para la historia 05 (verificación manual)
+- [ ] El mensaje del 429 se ve bien en la pantalla de login.
+- [ ] Medir en Render cuántos proxies hay delante del backend, configurar `TRUST_PROXY_SALTOS` con ese número y comprobar que dos redes distintas no se bloquean entre sí. Hasta entonces, sin la variable, todos los usuarios de producción comparten los 5 intentos por minuto.
 
 ## Fuera de alcance
 - Bloquear la cuenta tras varios fallos (estado guardado en la base).
