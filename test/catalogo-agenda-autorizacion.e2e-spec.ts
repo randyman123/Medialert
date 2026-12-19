@@ -254,7 +254,11 @@ describe('Catálogo y agenda protegidos (e2e)', () => {
   });
 
   it('sin sesión, GET /bloques-horarios responde 200 con el listado', async () => {
-    const res = await request(app.getHttpServer()).get('/bloques-horarios');
+    // Filtra por su médico: otros e2e (p. ej. el seed) dejan bloques en la
+    // misma base y la primera página no tiene por qué traer este.
+    const res = await request(app.getHttpServer())
+      .get('/bloques-horarios')
+      .query({ medicoId: medico.id });
 
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({
