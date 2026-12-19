@@ -1,5 +1,6 @@
 import { INestApplication, Logger, ValidationPipe } from '@nestjs/common';
 import { CorsOptions } from '@nestjs/common/interfaces/external/cors-options.interface';
+import { NestExpressApplication } from '@nestjs/platform-express';
 
 // Configuración de la app que comparten main.ts y los e2e, para que los tests
 // se comporten como producción (por ejemplo, 400 y no 500 con un body inválido).
@@ -40,6 +41,13 @@ function obtenerCorsOrigins() {
 }
 
 export function configurarApp(app: INestApplication) {
+  // Cuántos proxies hay delante de la app, para leer la IP real del cliente en
+  // X-Forwarded-For. Sin la variable no se confía en ninguno.
+  (app as NestExpressApplication).set(
+    'trust proxy',
+    Number(process.env.TRUST_PROXY_SALTOS ?? 0),
+  );
+
   app.enableCors({
     origin: (origin, callback) => {
       const allowedOrigins = obtenerCorsOrigins();
