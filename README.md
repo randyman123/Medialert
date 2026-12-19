@@ -154,11 +154,14 @@ DB_NAME=medialert
 JWT_SECRETO=super-secret-dev
 JWT_EXPIRA=8h
 SEED_BOOTSTRAP_ENABLED=false
+SEED_ADMIN_CONTRASENA=
+SEED_RECEPCION_CONTRASENA=
 ```
 
 Variables útiles para demo:
 
 - `SEED_BOOTSTRAP_ENABLED=true`
+- `SEED_ADMIN_CONTRASENA` y `SEED_RECEPCION_CONTRASENA` (contraseñas del personal demo; elige tú los valores)
 - `CORS_ORIGINS=http://localhost:5173,http://localhost:5174`
 - `WHATSAPP_PROVIDER=mock`
 - `TELEMEDICINA_VIDEO_PROVIDER=mock`
@@ -192,23 +195,25 @@ http://localhost:5173
 
 ## Credenciales demo
 
-Tanto `POST /seed/bootstrap` como `POST /seed/base` crean las mismas credenciales demo:
+Tanto `POST /seed/bootstrap` como `POST /seed/base` crean los mismos usuarios demo:
 
-- `admin@medialert.cl / 123456`
-- `recepcion@medialert.cl / 123456`
-- `paciente@medialert.cl / 123456`
+- `paciente@medialert.cl / demo-medialert`: contraseña pública a propósito, la muestra la pantalla de login.
+- `admin@medialert.cl`: contraseña de la variable `SEED_ADMIN_CONTRASENA`.
+- `recepcion@medialert.cl`: contraseña de la variable `SEED_RECEPCION_CONTRASENA`.
 
-Credencial principal para preparar la demo:
+Si falta `SEED_ADMIN_CONTRASENA` o `SEED_RECEPCION_CONTRASENA`, el seed no crea ese usuario y lo explica en `avisos` de la respuesta. El paciente demo y los datos de ejemplo se crean igual. El seed solo crea lo que falta: no cambia la contraseña de un usuario que ya existe.
 
-- `admin@medialert.cl / 123456`
+Para preparar la demo se usa `admin@medialert.cl` con la contraseña que configuraste.
 
 ## Cómo inicializar una base vacía
 
 Si partes desde cero y todavía no existe un admin:
 
-1. Activa temporalmente en `.env`:
+1. **Antes que nada**, configura en `.env` (en producción, en Render) las contraseñas del personal y activa temporalmente el bootstrap. Si llamas al bootstrap sin las contraseñas, solo se crea el paciente demo y no queda ningún admin; en ese caso configúralas y vuelve a llamarlo.
 
 ```env
+SEED_ADMIN_CONTRASENA=<elige una contraseña>
+SEED_RECEPCION_CONTRASENA=<elige una contraseña>
 SEED_BOOTSTRAP_ENABLED=true
 ```
 
@@ -219,11 +224,7 @@ SEED_BOOTSTRAP_ENABLED=true
 POST /seed/bootstrap
 ```
 
-4. Haz login con:
-
-```text
-admin@medialert.cl / 123456
-```
+4. Haz login con `admin@medialert.cl` y la contraseña de `SEED_ADMIN_CONTRASENA`.
 
 5. Cuando ya esté inicializado, vuelve a dejar:
 

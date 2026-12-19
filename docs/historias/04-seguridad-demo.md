@@ -29,9 +29,9 @@ Datos del código que cambian el plan:
 Como responsable de la demo publicada, quiero que las cuentas de ADMIN y RECEPCION no tengan una contraseña escrita en el código ni en la pantalla de login, para que nadie pueda entrar como personal con una clave que está en GitHub.
 
 ## Criterios de aceptación
-- [ ] Dado que no hay contraseñas de ADMIN y RECEPCION configuradas, cuando ejecuto el seed, entonces no se crean esos dos usuarios y la respuesta explica por qué.
-- [ ] Dado que configuré las contraseñas de ADMIN y RECEPCION, cuando ejecuto el seed, entonces `admin@medialert.cl` recibe 401 si inicia sesión con `123456` y entra con la contraseña configurada (lo mismo para `recepcion@medialert.cl`).
-- [ ] Dado que abro la pantalla de login, cuando miro las credenciales demo, entonces solo veo las del paciente demo; no aparece `admin@` ni `123456`.
+- [x] Dado que no hay contraseñas de ADMIN y RECEPCION configuradas, cuando ejecuto el seed, entonces no se crean esos dos usuarios y la respuesta explica por qué.
+- [x] Dado que configuré las contraseñas de ADMIN y RECEPCION, cuando ejecuto el seed, entonces `admin@medialert.cl` recibe 401 si inicia sesión con `123456` y entra con la contraseña configurada (lo mismo para `recepcion@medialert.cl`).
+- [x] Dado que abro la pantalla de login, cuando miro las credenciales demo, entonces solo veo las del paciente demo; no aparece `admin@` ni `123456`.
 
 ## Plan
 - El seed lee las contraseñas de ADMIN y RECEPCION de la configuración en vez de usar valores fijos.

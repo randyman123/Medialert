@@ -66,9 +66,12 @@ DB_NAME=medialert
 JWT_SECRETO=super-secret-dev
 JWT_EXPIRA=8h
 SEED_BOOTSTRAP_ENABLED=true
+SEED_ADMIN_CONTRASENA=<elige una contraseña>
+SEED_RECEPCION_CONTRASENA=<elige una contraseña>
 ```
 
 Notas:
+- Configura `SEED_ADMIN_CONTRASENA` y `SEED_RECEPCION_CONTRASENA` ANTES de llamar a `POST /seed/bootstrap`. Si falta alguna, el seed no crea ese usuario (lo avisa en `avisos` de la respuesta) y te puedes quedar sin admin.
 - `SEED_BOOTSTRAP_ENABLED=true` se usa solo para inicializar una base vacia.
 - Despues del bootstrap, vuelve a `false`.
 
@@ -76,13 +79,13 @@ Notas:
 
 Generadas tanto por `POST /seed/bootstrap` como por `POST /seed/base`:
 
-- `admin@medialert.cl / 123456`
-- `recepcion@medialert.cl / 123456`
-- `paciente@medialert.cl / 123456`
+- `paciente@medialert.cl / demo-medialert` (publica a proposito, la muestra la pantalla de login)
+- `admin@medialert.cl` / valor de `SEED_ADMIN_CONTRASENA`
+- `recepcion@medialert.cl` / valor de `SEED_RECEPCION_CONTRASENA`
 
-Credencial demo principal para preparar y validar el entorno:
+Credencial principal para preparar y validar el entorno:
 
-- `admin@medialert.cl / 123456`
+- `admin@medialert.cl` / valor de `SEED_ADMIN_CONTRASENA`
 
 ## 3. Orden Recomendado De Prueba
 
@@ -113,8 +116,9 @@ Endpoint:
 - `POST /seed/bootstrap`
 
 Resultado esperado:
-- respuesta `200`
-- crea admin, recepcion, paciente demo
+- respuesta `201`
+- crea admin y recepcion (si sus variables `SEED_*` estan configuradas) y el paciente demo
+- `avisos` vacio; si falta una contraseña, `avisos` dice cual
 - crea especialidad demo
 - crea medico demo
 - crea bloques futuros presenciales y de telemedicina
@@ -138,7 +142,7 @@ Body:
 ```json
 {
   "correo": "admin@medialert.cl",
-  "contrasena": "123456"
+  "contrasena": "<valor de SEED_ADMIN_CONTRASENA>"
 }
 ```
 
@@ -161,7 +165,7 @@ Body:
 ```json
 {
   "correo": "paciente@medialert.cl",
-  "contrasena": "123456"
+  "contrasena": "demo-medialert"
 }
 ```
 
