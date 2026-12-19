@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import * as bcrypt from 'bcrypt';
 import { Between, In, Repository } from 'typeorm';
@@ -131,22 +132,28 @@ export class SeedService {
 
     @InjectRepository(Reserva)
     private readonly reservasRepo: Repository<Reserva>,
+
+    private readonly configService: ConfigService,
   ) {}
 
   async ejecutarSeedBase() {
     const centro = await this.crearCentroSiNoExiste();
     const especialidades = await this.crearEspecialidadesDemoSiNoExisten();
 
-    const admin = await this.crearUsuarioSiNoExiste(
+    const avisos: string[] = [];
+
+    const admin = await this.crearPersonalSiHayContrasena(
       'admin@medialert.cl',
-      '123456',
+      'SEED_ADMIN_CONTRASENA',
       RolUsuario.ADMIN,
+      avisos,
     );
 
-    const recepcion = await this.crearUsuarioSiNoExiste(
+    const recepcion = await this.crearPersonalSiHayContrasena(
       'recepcion@medialert.cl',
-      '123456',
+      'SEED_RECEPCION_CONTRASENA',
       RolUsuario.RECEPCION,
+      avisos,
     );
 
     const pacienteUsuario = await this.crearUsuarioSiNoExiste(
@@ -167,9 +174,10 @@ export class SeedService {
     return {
       ok: true,
       message: 'Seed base ejecutado correctamente',
+      avisos,
       usuarios: {
-        admin: admin.correo,
-        recepcion: recepcion.correo,
+        admin: admin?.correo ?? null,
+        recepcion: recepcion?.correo ?? null,
         paciente: pacienteUsuario.correo,
       },
       demo: {
@@ -231,6 +239,24 @@ export class SeedService {
     return nombres
       .map((nombre) => mapa.get(nombre))
       .filter((item): item is Especialidad => Boolean(item));
+  }
+
+  private async crearPersonalSiHayContrasena(
+    correo: string,
+    variable: string,
+    rol: RolUsuario,
+    avisos: string[],
+  ) {
+    const contrasena = this.configService.get<string>(variable)?.trim();
+
+    if (!contrasena) {
+      avisos.push(
+        `No se creó ${correo}: falta la variable ${variable} en la configuración.`,
+      );
+      return null;
+    }
+
+    return this.crearUsuarioSiNoExiste(correo, contrasena, rol);
   }
 
   private async crearUsuarioSiNoExiste(
