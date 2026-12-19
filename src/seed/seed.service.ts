@@ -109,6 +109,9 @@ const DEMO_RESERVATIONS: DemoReservationDefinition[] = [
 
 const DEMO_DAYS_AHEAD = 14;
 
+// Pública a propósito: la pantalla de login la muestra (historia 04a).
+const CONTRASENA_PACIENTE_DEMO = 'demo-medialert';
+
 @Injectable()
 export class SeedService {
   constructor(
@@ -158,7 +161,7 @@ export class SeedService {
 
     const pacienteUsuario = await this.crearUsuarioSiNoExiste(
       'paciente@medialert.cl',
-      '123456',
+      CONTRASENA_PACIENTE_DEMO,
       RolUsuario.PACIENTE,
     );
 
