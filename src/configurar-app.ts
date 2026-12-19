@@ -6,6 +6,7 @@ import { NestExpressApplication } from '@nestjs/platform-express';
 // se comporten como producción (por ejemplo, 400 y no 500 con un body inválido).
 
 const logger = new Logger('CORS');
+const loggerProxy = new Logger('Proxy');
 
 const LOCAL_CORS_ORIGINS = [
   'http://localhost:5173',
@@ -40,13 +41,27 @@ function obtenerCorsOrigins() {
   return [...new Set([...LOCAL_CORS_ORIGINS, ...selfOrigins, ...envOrigins])];
 }
 
+// Cuántos proxies hay delante de la app, para leer la IP real del cliente en
+// X-Forwarded-For. Sin la variable, o si no es válida, no se confía en ninguno.
+function obtenerSaltosDeProxy() {
+  const valor = process.env.TRUST_PROXY_SALTOS?.trim();
+
+  if (!valor) {
+    return 0;
+  }
+
+  if (!/^\d+$/.test(valor)) {
+    loggerProxy.warn(
+      `TRUST_PROXY_SALTOS debe ser un entero de 0 en adelante y vale "${valor}". Se usa 0: no se confía en ningún proxy.`,
+    );
+    return 0;
+  }
+
+  return Number(valor);
+}
+
 export function configurarApp(app: INestApplication) {
-  // Cuántos proxies hay delante de la app, para leer la IP real del cliente en
-  // X-Forwarded-For. Sin la variable no se confía en ninguno.
-  (app as NestExpressApplication).set(
-    'trust proxy',
-    Number(process.env.TRUST_PROXY_SALTOS ?? 0),
-  );
+  (app as NestExpressApplication).set('trust proxy', obtenerSaltosDeProxy());
 
   app.enableCors({
     origin: (origin, callback) => {
