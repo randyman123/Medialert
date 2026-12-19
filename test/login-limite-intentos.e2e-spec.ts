@@ -108,6 +108,32 @@ describe('Límite de intentos en el login detrás de un proxy (e2e)', () => {
     expect(otro.status).toBe(201);
     expect(otro.body).toHaveProperty('accessToken');
   });
+
+  it('pasado el minuto, la IP bloqueada vuelve a iniciar sesión', async () => {
+    const ip = '203.0.113.30';
+    const inicio = Date.now();
+    // Reloj simulado: adelanta el tiempo sin esperar un minuto real.
+    const reloj = jest.spyOn(Date, 'now').mockReturnValue(inicio);
+
+    try {
+      for (let intento = 1; intento <= 5; intento += 1) {
+        await loginDesde(ip, 'incorrecta-04b');
+      }
+      const bloqueado = await loginDesde(ip, credenciales.contrasena);
+      expect(bloqueado.status).toBe(429);
+
+      reloj.mockReturnValue(inicio + 59_000);
+      const antesDelMinuto = await loginDesde(ip, credenciales.contrasena);
+      expect(antesDelMinuto.status).toBe(429);
+
+      reloj.mockReturnValue(inicio + 61_000);
+      const pasadoElMinuto = await loginDesde(ip, credenciales.contrasena);
+      expect(pasadoElMinuto.status).toBe(201);
+      expect(pasadoElMinuto.body).toHaveProperty('accessToken');
+    } finally {
+      reloj.mockRestore();
+    }
+  });
 });
 
 describe('TRUST_PROXY_SALTOS inválido (e2e)', () => {
