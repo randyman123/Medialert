@@ -1,4 +1,5 @@
-import { Body, Controller, Post } from '@nestjs/common';
+import { Body, Controller, Post, UseGuards } from '@nestjs/common';
+import { ThrottlerGuard } from '@nestjs/throttler';
 import { AutenticacionService } from './autenticacion.service';
 import { RegistrarDto } from './dto/registrar.dto';
 import { LoginDto } from './dto/login.dto';
@@ -16,6 +17,7 @@ export class AutenticacionController {
 
   @Post('login')
   @Public()
+  @UseGuards(ThrottlerGuard)
   login(@Body() dto: LoginDto) {
     return this.servicio.login(dto);
   }
