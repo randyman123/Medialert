@@ -98,8 +98,8 @@ Como usuario de MediAlert, quiero que el login frene los intentos repetidos, par
 Como personal de la clínica, quiero que el link de la videollamada lo genere siempre el sistema, para que un paciente no pueda dejar un link de phishing en una reserva.
 
 ## Criterios de aceptación
-- [ ] Dado un paciente con sesión, cuando reserva telemedicina enviando `linkTelemedicina`, entonces recibe 400 y no se crea la reserva.
-- [ ] Dado un paciente con sesión, cuando reserva telemedicina sin ese campo, entonces la reserva se crea con la sala que genera el sistema, igual que hoy.
+- [x] Dado un paciente con sesión, cuando reserva telemedicina enviando `linkTelemedicina`, entonces recibe 400 y no se crea la reserva.
+- [x] Dado un paciente con sesión, cuando reserva telemedicina sin ese campo, entonces la reserva se crea con la sala que genera el sistema, igual que hoy.
 
 ## Plan
 - Quitar el campo del DTO de reserva de telemedicina; la validación global ya responde 400 a los campos que sobran.
