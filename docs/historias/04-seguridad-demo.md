@@ -70,6 +70,18 @@ Como usuario de MediAlert, quiero que el login frene los intentos repetidos, par
 - Revisar cuántos logins hace cada e2e existente. Si alguno pasa el límite, avisar antes de cambiar nada (los tests no se modifican para que pasen).
 - Un e2e que hace 6 intentos y comprueba el 429.
 
+## Decisiones (2026-12-19)
+- Se instala `@nestjs/throttler` (aprobado), al llegar al verde del primer test.
+- El número de proxies de confianza va en la variable `TRUST_PROXY_SALTOS`. Sin la variable no se confía en ningún proxy (así funciona en local). El valor para Render hay que medirlo en el deploy: no encontramos un número oficial.
+- Mensaje del 429: "Demasiados intentos de inicio de sesión. Espera un minuto y vuelve a intentarlo."
+- Cuentan todos los intentos de login, también los correctos. El contador vive en memoria: se reinicia con cada deploy o reinicio.
+- Tests aprobados (`test/login-limite-intentos.e2e-spec.ts`):
+  1. Tras 5 intentos en un minuto, el sexto responde 429 con un mensaje claro, aunque la contraseña sea correcta.
+  2. Con una IP bloqueada, otra IP inicia sesión con normalidad.
+  3. Pasado el minuto, la IP bloqueada vuelve a iniciar sesión.
+  4. Inventar IPs en `X-Forwarded-For` no evita el límite (agregado a los criterios originales).
+- Verificación manual: el mensaje se ve bien en la pantalla de login y, en Render, dos redes distintas no se bloquean entre sí.
+
 ## Fuera de alcance
 - Bloquear la cuenta tras varios fallos (estado guardado en la base).
 - Límite en el registro y en otras rutas.
