@@ -20,7 +20,6 @@ interface ReservarTelemedicinaPayload {
   bloqueHorarioId: number
   motivo: string
   observaciones?: string
-  linkTelemedicina?: string
   generarSalaAutomaticamente?: boolean
 }
 
