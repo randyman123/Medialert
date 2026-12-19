@@ -134,6 +134,24 @@ describe('Límite de intentos en el login detrás de un proxy (e2e)', () => {
       reloj.mockRestore();
     }
   });
+
+  it('inventar IPs en X-Forwarded-For no evita el límite', async () => {
+    const ipReal = '203.0.113.40';
+    // El cliente manda una IP inventada y el proxy agrega la real al final.
+    const loginInventando = (numero: number, contrasena: string) =>
+      loginDesde(`198.51.100.${numero}, ${ipReal}`, contrasena);
+
+    for (let intento = 1; intento <= 5; intento += 1) {
+      const fallido = await loginInventando(intento, 'incorrecta-04b');
+      expect({ intento, status: fallido.status }).toEqual({
+        intento,
+        status: 401,
+      });
+    }
+
+    const sexto = await loginInventando(6, credenciales.contrasena);
+    expect(sexto.status).toBe(429);
+  });
 });
 
 describe('TRUST_PROXY_SALTOS inválido (e2e)', () => {
