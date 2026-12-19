@@ -104,4 +104,29 @@ describe('Link de telemedicina generado por el sistema (e2e)', () => {
     expect(reservas[0].linkTelemedicina).toBe(salaDelSistema);
     expect(await estadoDelBloque()).toBe('RESERVADO');
   });
+
+  it('como PACIENTE, reservar enviando linkTelemedicina responde 400 y no crea la reserva', async () => {
+    const res = await reservar({
+      bloqueHorarioId: Number(bloque.id),
+      motivo: 'Consulta remota 04c',
+      linkTelemedicina: 'https://sitio-falso.example.com/sala',
+    });
+
+    // Se comparan juntos para ver todo lo que pasó si falla.
+    expect({
+      status: res.status,
+      linksGuardados: (await reservasDelBloque()).map(
+        (reserva) => reserva.linkTelemedicina,
+      ),
+      estadoBloque: await estadoDelBloque(),
+    }).toEqual({
+      status: 400,
+      linksGuardados: [],
+      estadoBloque: 'DISPONIBLE',
+    });
+    // El 400 es por el link y no por otro campo.
+    expect((res.body as { message: string[] }).message).toEqual([
+      'property linkTelemedicina should not exist',
+    ]);
+  });
 });
