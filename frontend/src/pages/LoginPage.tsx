@@ -27,8 +27,7 @@ export function LoginPage() {
 
       <section className="demo-credentials">
         <p><strong>Credenciales demo</strong></p>
-        <p>Admin: <code>admin@medialert.cl</code> / <code>123456</code></p>
-        <p>Paciente: <code>paciente@medialert.cl</code> / <code>123456</code></p>
+        <p>Paciente: <code>paciente@medialert.cl</code> / <code>demo-medialert</code></p>
       </section>
     </AuthLayout>
   )
