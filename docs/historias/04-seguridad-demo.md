@@ -73,6 +73,7 @@ Como usuario de MediAlert, quiero que el login frene los intentos repetidos, par
 ## Decisiones (2026-12-19)
 - Se instala `@nestjs/throttler` (aprobado), al llegar al verde del primer test.
 - El número de proxies de confianza va en la variable `TRUST_PROXY_SALTOS`. Sin la variable no se confía en ningún proxy (así funciona en local). El valor para Render hay que medirlo en el deploy: no encontramos un número oficial.
+- `TRUST_PROXY_SALTOS` solo acepta enteros de 0 en adelante. Con cualquier otro valor (`abc`, `-1`, `1.5`, `Infinity`) la app arranca igual, no confía en ningún proxy y deja un aviso en el log que nombra la variable. Un número válido pero equivocado no se puede detectar: por eso hay que medirlo en Render.
 - Mensaje del 429: "Demasiados intentos de inicio de sesión. Espera un minuto y vuelve a intentarlo."
 - Cuentan todos los intentos de login, también los correctos. El contador vive en memoria: se reinicia con cada deploy o reinicio.
 - Tests aprobados (`test/login-limite-intentos.e2e-spec.ts`):
@@ -80,6 +81,7 @@ Como usuario de MediAlert, quiero que el login frene los intentos repetidos, par
   2. Con una IP bloqueada, otra IP inicia sesión con normalidad.
   3. Pasado el minuto, la IP bloqueada vuelve a iniciar sesión.
   4. Inventar IPs en `X-Forwarded-For` no evita el límite (agregado a los criterios originales).
+  5. Con `TRUST_PROXY_SALTOS` inválido no confía en ningún proxy y avisa en el log (agregado a los criterios originales).
 - Verificación manual: el mensaje se ve bien en la pantalla de login y, en Render, dos redes distintas no se bloquean entre sí.
 
 ## Fuera de alcance
