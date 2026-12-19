@@ -55,3 +55,57 @@ describe('Límite de intentos en el login (e2e)', () => {
     });
   });
 });
+
+describe('Límite de intentos en el login detrás de un proxy (e2e)', () => {
+  let app: INestApplication<App>;
+
+  const credenciales = {
+    correo: 'limite-proxy-04b@medialert.cl',
+    contrasena: 'correcta-04b',
+  };
+
+  // El proxy anota la IP del cliente en X-Forwarded-For.
+  const loginDesde = (ip: string, contrasena: string) =>
+    request(app.getHttpServer())
+      .post('/autenticacion/login')
+      .set('X-Forwarded-For', ip)
+      .send({ correo: credenciales.correo, contrasena });
+
+  beforeAll(async () => {
+    process.env.TRUST_PROXY_SALTOS = '1';
+
+    const moduleFixture: TestingModule = await Test.createTestingModule({
+      imports: [AppModule],
+    }).compile();
+
+    app = moduleFixture.createNestApplication();
+    configurarApp(app);
+    await app.init();
+
+    const registro = await request(app.getHttpServer())
+      .post('/autenticacion/registrar')
+      .send({ nombreCompleto: 'Paciente Proxy 04b', ...credenciales });
+    expect(registro.status).toBe(201);
+  });
+
+  afterAll(async () => {
+    delete process.env.TRUST_PROXY_SALTOS;
+    await app.close();
+  });
+
+  it('con una IP bloqueada, otra IP inicia sesión con normalidad', async () => {
+    const ipBloqueada = '203.0.113.10';
+    const otraIp = '203.0.113.20';
+
+    for (let intento = 1; intento <= 5; intento += 1) {
+      await loginDesde(ipBloqueada, 'incorrecta-04b');
+    }
+    const bloqueado = await loginDesde(ipBloqueada, credenciales.contrasena);
+    expect(bloqueado.status).toBe(429);
+
+    const otro = await loginDesde(otraIp, credenciales.contrasena);
+
+    expect(otro.status).toBe(201);
+    expect(otro.body).toHaveProperty('accessToken');
+  });
+});
