@@ -1,7 +1,7 @@
 # 04 · Seguridad mínima para publicar la demo
 
 > Estado: **aprobada** (2026-12-18). Orden 04a → 04b → 04c → 04d → 04e → 04f, separadas.
-> Decisiones (2026-12-18): solo el PACIENTE demo tiene una contraseña visible; ADMIN y RECEPCION usan una contraseña secreta que viene de la configuración. La pantalla de login deja de mostrar admin@ y 123456. No se actualizan usuarios existentes: la base de Railway ya no existe y la nueva parte vacía. Swagger se enciende con `SWAGGER_ENABLED=true` y está apagado por defecto. Límite de login: 5 intentos por minuto por IP, sin que fallen los otros e2e que hacen login. Hay que preguntar antes de instalar cada dependencia (`@nestjs/throttler`, `helmet`). La 04d va antes que la 04e, y la 04f usa `ParseIntPipe`.
+> Decisiones (2026-12-18): solo el PACIENTE demo tiene una contraseña visible; ADMIN y RECEPCION usan una contraseña secreta que viene de la configuración. La pantalla de login deja de mostrar admin@ y 123456. No se actualizan usuarios existentes: la base de Railway ya no existe y la nueva, en TiDB, parte vacía. Swagger se enciende con `SWAGGER_ENABLED=true` y está apagado por defecto. Límite de login: 5 intentos por minuto por IP, sin que fallen los otros e2e que hacen login. Hay que preguntar antes de instalar cada dependencia (`@nestjs/throttler`, `helmet`). La 04d va antes que la 04e, y la 04f usa `ParseIntPipe`.
 > Contexto: `docs/auditoria.md`, §2 "Secretos", "Autorización" (contraseñas demo, `linkTelemedicina`, login sin rate limiting), "Validación de DTOs" (`agenda`), "CORS / HTTP" (helmet, Swagger) y mejoras 2, 4 y 5 (§6).
 
 ## División
@@ -44,6 +44,11 @@ Como responsable de la demo publicada, quiero que las cuentas de ADMIN y RECEPCI
 - El paciente demo usa la contraseña `demo-medialert`, escrita en el código: es pública a propósito y la pantalla de login la muestra.
 - Si falta la contraseña de ADMIN o RECEPCION, el seed crea igual el paciente demo y los datos de ejemplo.
 - Revisado: la app no tiene ninguna ruta ni pantalla para cambiar la contraseña, así que un visitante no puede dejar afuera al resto cambiando la del paciente demo. Si algún día se agrega, hay que bloquearla para el paciente demo.
+
+## Decisiones (2026-12-19)
+- Primer seed en producción (TiDB, vacía): se usa el `POST /seed/bootstrap` que ya existe, sin cambiar código. Con la base vacía no hay ningún ADMIN para llamar a `POST /seed/base`.
+- **Orden obligatorio:** configurar `SEED_ADMIN_CONTRASENA` y `SEED_RECEPCION_CONTRASENA` en Render **antes** de llamar a `/seed/bootstrap`. Pasos: (1) configurar las dos contraseñas y `SEED_BOOTSTRAP_ENABLED=true`; (2) llamar una vez a `POST /seed/bootstrap`; (3) volver a `SEED_BOOTSTRAP_ENABLED=false`. Si se llama sin las contraseñas, solo se crea el paciente demo y no queda ningún ADMIN; se arregla configurándolas y llamando otra vez, porque el seed solo crea lo que falta.
+- `/seed/bootstrap` y `/seed/base` llaman al mismo `SeedService.ejecutarSeedBase()`, así que el e2e de la 04a cubre los dos. El e2e propio de `/seed/bootstrap` queda pendiente en `docs/auditoria.md`.
 
 ## Fuera de alcance
 - Actualizar usuarios que ya existen: la base de producción parte vacía.
