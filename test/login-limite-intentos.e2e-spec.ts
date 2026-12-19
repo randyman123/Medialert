@@ -109,3 +109,54 @@ describe('Límite de intentos en el login detrás de un proxy (e2e)', () => {
     expect(otro.body).toHaveProperty('accessToken');
   });
 });
+
+describe('TRUST_PROXY_SALTOS inválido (e2e)', () => {
+  let app: INestApplication<App>;
+
+  const logFalso = {
+    log: jest.fn(),
+    error: jest.fn(),
+    warn: jest.fn(),
+  };
+
+  afterEach(async () => {
+    delete process.env.TRUST_PROXY_SALTOS;
+    await app.close();
+  });
+
+  it.each(['abc', '-1', '1.5', 'Infinity'])(
+    'con TRUST_PROXY_SALTOS inválido no confía en ningún proxy y avisa en el log (%s)',
+    async (valor) => {
+      process.env.TRUST_PROXY_SALTOS = valor;
+      logFalso.warn.mockClear();
+
+      const moduleFixture: TestingModule = await Test.createTestingModule({
+        imports: [AppModule],
+      }).compile();
+      app = moduleFixture.createNestApplication();
+      app.useLogger(logFalso);
+      configurarApp(app);
+      await app.init();
+
+      // Cada intento dice venir de otra IP. Si no se confía en el proxy, todos
+      // cuentan para la misma IP real y el sexto queda bloqueado.
+      const estados: number[] = [];
+      for (let intento = 1; intento <= 6; intento += 1) {
+        const res = await request(app.getHttpServer())
+          .post('/autenticacion/login')
+          .set('X-Forwarded-For', `203.0.113.${intento}`)
+          .send({
+            correo: 'no-existe-04b@medialert.cl',
+            contrasena: 'cualquiera-04b',
+          });
+        estados.push(res.status);
+      }
+      expect(estados).toEqual([401, 401, 401, 401, 401, 429]);
+
+      expect(logFalso.warn).toHaveBeenCalledWith(
+        expect.stringContaining('TRUST_PROXY_SALTOS'),
+        expect.anything(),
+      );
+    },
+  );
+});
