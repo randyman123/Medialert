@@ -57,7 +57,7 @@ Los guards **no son globales** (no hay `APP_GUARD`): cada controller debe acorda
 | 🟠 Alto | ✅ ~~`GET /reservas` no tiene `@Roles`, así que **un PACIENTE ve todas las reservas** de todos los pacientes.~~ **Resuelto en la historia 02a (2026-12-11):** `GET /reservas` declara `@Roles(...ROLES_PERSONAL)`; un PACIENTE recibe 403. | `src/reservas/reservas.controller.ts:39` |
 | 🟠 Alto | Contraseñas demo conocidas, más `POST /seed/bootstrap` público si el flag queda en `true` en Render. | `seed.controller.ts:33` |
 | 🟡 Medio | El PACIENTE puede enviar `linkTelemedicina` arbitrario en el DTO, lo que permite inyectar un link de phishing que verá el staff. | `telemedicina/dto/crear-reserva-telemedicina.dto.ts:22` |
-| 🟡 Medio | Login sin rate limiting ni bloqueo; contraseña mínima de 6 caracteres. | `autenticacion` |
+| 🟡 Medio | ✅ ~~Login sin rate limiting~~ ni bloqueo de cuenta; contraseña mínima de 6 caracteres. **En parte, resuelto en la historia 04b (2026-12-19):** el login permite 5 intentos por minuto por IP y después responde 429; lo cubre `test/login-limite-intentos.e2e-spec.ts`. Pendiente: medir los proxies en Render y configurar `TRUST_PROXY_SALTOS`. Siguen igual el bloqueo de cuenta y el mínimo de 6 caracteres (fuera de alcance de la 04). | `autenticacion` |
 | 🟡 Medio | El JWT vive en `localStorage` (riesgo XSS), sin refresh ni revocación; `activo=false` no invalida tokens ya emitidos. | `frontend/src/services/token.service.ts` |
 | 🟢 Bajo | ✅ ~~El rol del JWT se castea sin validarlo contra el enum.~~ **Resuelto en la historia 02d (2026-12-14):** `JwtGuard` rechaza con 401 un rol que no está en `RolUsuario`. | `jwt.guard.ts` |
 
@@ -120,7 +120,7 @@ Los guards **no son globales** (no hay `APP_GUARD`): cada controller debe acorda
 2. **Verificar producción**: variables AWS en Render, `SEED_BOOTSTRAP_ENABLED=false` y cambiar o eliminar los usuarios demo si existen.
 3. **`synchronize: false` en producción** y primera migración TypeORM generada del esquema actual.
 4. Quitar `linkTelemedicina` del DTO del paciente; usar `ParseIntPipe` y DTOs de query; `@Max` en `limite`. **En parte, resuelto en las historias 03a y 03b (2026-12-15):** `ParseIntPipe` en `centros-medicos`, DTOs de query en auditoría y bloques horarios, y tope de `limite`. Pendiente: quitar `linkTelemedicina` del DTO del paciente y `ParseIntPipe` en `agenda`.
-5. `helmet`, `@nestjs/throttler` en login, Swagger solo fuera de producción, orígenes de localhost solo en desarrollo.
+5. `helmet`, ✅ ~~`@nestjs/throttler` en login~~, Swagger solo fuera de producción, orígenes de localhost solo en desarrollo. **En parte, resuelto en la historia 04b (2026-12-19):** límite de intentos en el login con `@nestjs/throttler`. Pendiente: el resto del punto.
 6. Tests: arreglar los specs, un e2e de autorización y los unitarios de reservas.
 7. CI mínimo con GitHub Actions: `lint` (sin `--fix`), `tsc`, `jest`.
 8. ✅ ~~Hacer `AwsModule` tolerante: si falta la configuración, no romper el arranque y avisar con log, o cargarlo solo con un flag.~~ **Resuelto en la historia 01 (2026-12-08):** `S3Service` no rompe el arranque si falta la configuración; avisa en el log y `/s3/*` responde 503.
