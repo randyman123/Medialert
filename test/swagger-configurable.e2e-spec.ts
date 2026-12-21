@@ -24,6 +24,15 @@ async function crearAppConSwagger(valor: string | undefined) {
   return app;
 }
 
+// Deja SWAGGER_ENABLED como estaba antes del test, para no afectar a otros specs.
+function restaurarSwaggerEnabled(valorOriginal: string | undefined) {
+  if (valorOriginal === undefined) {
+    delete process.env.SWAGGER_ENABLED;
+  } else {
+    process.env.SWAGGER_ENABLED = valorOriginal;
+  }
+}
+
 describe('Swagger con SWAGGER_ENABLED=true (e2e)', () => {
   let app: INestApplication<App>;
   const valorOriginal = process.env.SWAGGER_ENABLED;
@@ -34,11 +43,7 @@ describe('Swagger con SWAGGER_ENABLED=true (e2e)', () => {
 
   afterAll(async () => {
     await app.close();
-    if (valorOriginal === undefined) {
-      delete process.env.SWAGGER_ENABLED;
-    } else {
-      process.env.SWAGGER_ENABLED = valorOriginal;
-    }
+    restaurarSwaggerEnabled(valorOriginal);
   });
 
   it('GET /api responde 200 con la página de Swagger, y GET /api-json trae el título "MediAlert API"', async () => {
@@ -64,11 +69,7 @@ describe('Swagger sin SWAGGER_ENABLED (e2e)', () => {
 
   afterAll(async () => {
     await app.close();
-    if (valorOriginal === undefined) {
-      delete process.env.SWAGGER_ENABLED;
-    } else {
-      process.env.SWAGGER_ENABLED = valorOriginal;
-    }
+    restaurarSwaggerEnabled(valorOriginal);
   });
 
   it('GET /api responde 404', async () => {
@@ -100,11 +101,7 @@ describe.each(['TRUE', '1', 'si'])(
 
     afterAll(async () => {
       await app.close();
-      if (valorOriginal === undefined) {
-        delete process.env.SWAGGER_ENABLED;
-      } else {
-        process.env.SWAGGER_ENABLED = valorOriginal;
-      }
+      restaurarSwaggerEnabled(valorOriginal);
     });
 
     it('GET /api responde 404: solo el texto exacto "true" enciende Swagger', async () => {
