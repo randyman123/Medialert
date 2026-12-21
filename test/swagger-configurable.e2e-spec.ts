@@ -53,3 +53,27 @@ describe('Swagger con SWAGGER_ENABLED=true (e2e)', () => {
     expect(documento.body).toMatchObject({ info: { title: 'MediAlert API' } });
   });
 });
+
+describe('Swagger sin SWAGGER_ENABLED (e2e)', () => {
+  let app: INestApplication<App>;
+  const valorOriginal = process.env.SWAGGER_ENABLED;
+
+  beforeAll(async () => {
+    app = await crearAppConSwagger(undefined);
+  });
+
+  afterAll(async () => {
+    await app.close();
+    if (valorOriginal === undefined) {
+      delete process.env.SWAGGER_ENABLED;
+    } else {
+      process.env.SWAGGER_ENABLED = valorOriginal;
+    }
+  });
+
+  it('GET /api responde 404', async () => {
+    const pagina = await request(app.getHttpServer()).get('/api');
+
+    expect(pagina.status).toBe(404);
+  });
+});
