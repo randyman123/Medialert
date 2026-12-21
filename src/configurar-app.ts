@@ -62,6 +62,28 @@ function obtenerSaltosDeProxy() {
   return Number(valor);
 }
 
+// Swagger muestra el mapa completo de rutas (/api, /api-json y /api-yaml):
+// solo se enciende a propósito, con SWAGGER_ENABLED=true exacto.
+function configurarSwagger(app: INestApplication) {
+  if (process.env.SWAGGER_ENABLED !== 'true') {
+    return;
+  }
+
+  loggerSwagger.warn(
+    'Swagger encendido en /api (SWAGGER_ENABLED=true). No lo dejes encendido en producción.',
+  );
+
+  const config = new DocumentBuilder()
+    .setTitle('MediAlert API')
+    .setDescription('Plataforma de reservas médicas')
+    .setVersion('1.0')
+    .addBearerAuth()
+    .build();
+
+  const document = SwaggerModule.createDocument(app, config);
+  SwaggerModule.setup('api', app, document);
+}
+
 export function configurarApp(app: INestApplication) {
   (app as NestExpressApplication).set('trust proxy', obtenerSaltosDeProxy());
 
@@ -88,22 +110,5 @@ export function configurarApp(app: INestApplication) {
     }),
   );
 
-  // Swagger muestra el mapa completo de rutas: solo se enciende a propósito.
-  if (process.env.SWAGGER_ENABLED !== 'true') {
-    return;
-  }
-
-  loggerSwagger.warn(
-    'Swagger encendido en /api (SWAGGER_ENABLED=true). No lo dejes encendido en producción.',
-  );
-
-  const config = new DocumentBuilder()
-    .setTitle('MediAlert API')
-    .setDescription('Plataforma de reservas médicas')
-    .setVersion('1.0')
-    .addBearerAuth()
-    .build();
-
-  const document = SwaggerModule.createDocument(app, config);
-  SwaggerModule.setup('api', app, document);
+  configurarSwagger(app);
 }
