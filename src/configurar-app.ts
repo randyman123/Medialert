@@ -8,6 +8,7 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 
 const logger = new Logger('CORS');
 const loggerProxy = new Logger('Proxy');
+const loggerSwagger = new Logger('Swagger');
 
 const LOCAL_CORS_ORIGINS = [
   'http://localhost:5173',
@@ -85,6 +86,15 @@ export function configurarApp(app: INestApplication) {
       transform: true,
       forbidNonWhitelisted: true,
     }),
+  );
+
+  // Swagger muestra el mapa completo de rutas: solo se enciende a propósito.
+  if (process.env.SWAGGER_ENABLED !== 'true') {
+    return;
+  }
+
+  loggerSwagger.warn(
+    'Swagger encendido en /api (SWAGGER_ENABLED=true). No lo dejes encendido en producción.',
   );
 
   const config = new DocumentBuilder()
