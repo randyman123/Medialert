@@ -43,3 +43,48 @@ describe('Cabeceras de seguridad (e2e)', () => {
     expect(respuesta.headers['x-content-type-options']).toBe('nosniff');
   });
 });
+
+describe('Cabeceras de seguridad con Swagger encendido (e2e)', () => {
+  let app: INestApplication<App>;
+  const valorOriginal = process.env.SWAGGER_ENABLED;
+
+  beforeAll(async () => {
+    process.env.SWAGGER_ENABLED = 'true';
+
+    const moduleFixture: TestingModule = await Test.createTestingModule({
+      imports: [AppModule],
+    }).compile();
+
+    app = moduleFixture.createNestApplication();
+    configurarApp(app);
+    await app.init();
+  });
+
+  afterAll(async () => {
+    await app.close();
+    if (valorOriginal === undefined) {
+      delete process.env.SWAGGER_ENABLED;
+    } else {
+      process.env.SWAGGER_ENABLED = valorOriginal;
+    }
+  });
+
+  it('GET /api responde 200 con nosniff, y sus scripts (swagger-ui-bundle.js, swagger-ui-init.js) responden 200', async () => {
+    const pagina = await request(app.getHttpServer()).get('/api');
+
+    expect(pagina.status).toBe(200);
+    expect(pagina.headers['x-content-type-options']).toBe('nosniff');
+
+    const bundle = await request(app.getHttpServer()).get(
+      '/api/swagger-ui-bundle.js',
+    );
+    const init = await request(app.getHttpServer()).get(
+      '/api/swagger-ui-init.js',
+    );
+
+    expect({ bundle: bundle.status, init: init.status }).toEqual({
+      bundle: 200,
+      init: 200,
+    });
+  });
+});
