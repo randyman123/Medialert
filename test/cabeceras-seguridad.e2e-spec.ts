@@ -35,4 +35,11 @@ describe('Cabeceras de seguridad (e2e)', () => {
     expect(respuesta.status).toBe(200);
     expect(respuesta.headers).not.toHaveProperty('x-powered-by');
   });
+
+  it('una respuesta de error (401 en una ruta protegida sin token) también trae nosniff', async () => {
+    const respuesta = await request(app.getHttpServer()).get('/reservas/mis');
+
+    expect(respuesta.status).toBe(401);
+    expect(respuesta.headers['x-content-type-options']).toBe('nosniff');
+  });
 });
