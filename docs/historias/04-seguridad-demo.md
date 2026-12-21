@@ -125,8 +125,25 @@ Como responsable de la demo, quiero que la documentación de la API no sea públ
 - Encenderla solo si `SWAGGER_ENABLED=true`; documentarla en `.env.example` para desarrollo.
 - Un e2e con los dos casos.
 
+## Decisiones (2026-12-21)
+- `SwaggerModule.setup('api')` también publica `/api-json` y `/api-yaml`, que son el mismo mapa de rutas en otro formato. Con Swagger apagado, los tres responden 404 (agregado a los criterios originales).
+- Swagger se enciende solo con el texto exacto `SWAGGER_ENABLED=true`, igual que las otras banderas (`SEED_BOOTSTRAP_ENABLED`, `WHATSAPP_ENABLED`). Con `TRUE`, `1`, `si` o cualquier otro valor queda apagado.
+- Cuando Swagger está encendido, la app deja un aviso en el log (sin test), para que en Render se note si alguien lo encendió.
+- En `.env.example` (el de la raíz) va `SWAGGER_ENABLED=false`, con el comentario "pon true en tu .env local para ver Swagger en desarrollo".
+- Al final, un commit `docs` aparte actualiza README, TESTING.md, CLAUDE.md y `docs/auditoria.md`. En TESTING.md se aclara que Swagger necesita `SWAGGER_ENABLED=true`.
+- Revisado: las rutas de Swagger se registran directo en Express, fuera de los controladores de Nest, así que los guards globales no las tocan. Encendido responde 200 sin token; apagado, la ruta no existe y responde 404 (no 401).
+- Tests aprobados (`test/swagger-configurable.e2e-spec.ts`). Cada caso fija `SWAGGER_ENABLED` en el propio test, para no depender de la shell:
+  1. Con `SWAGGER_ENABLED=true`, `GET /api` responde 200 con la página de Swagger, y `GET /api-json` trae el título "MediAlert API".
+  2. Sin `SWAGGER_ENABLED`, `GET /api` responde 404.
+  3. Sin `SWAGGER_ENABLED`, `GET /api-json` y `GET /api-yaml` también responden 404.
+  4. Con `SWAGGER_ENABLED` en otro valor (`TRUE`, `1`, `si`), `GET /api` responde 404.
+
+## Pendientes para la historia 05 (verificación manual)
+- [ ] En producción Swagger queda apagado (Render no tiene `SWAGGER_ENABLED`). Para la verificación manual de TESTING.md, encenderlo un rato en Render y apagarlo al terminar, o usar la UI o curl.
+
 ## Fuera de alcance
 - Proteger Swagger con usuario y contraseña.
+- El `src/.env.example`, que está desactualizado (queda anotado como pendiente en `docs/auditoria.md`).
 
 ---
 
