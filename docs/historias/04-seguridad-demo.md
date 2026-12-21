@@ -117,8 +117,8 @@ Como personal de la clínica, quiero que el link de la videollamada lo genere si
 Como responsable de la demo, quiero que la documentación de la API no sea pública salvo que la encienda a propósito, para no regalar el mapa completo de rutas.
 
 ## Criterios de aceptación
-- [ ] Dado que `SWAGGER_ENABLED` no es `true`, cuando alguien abre `/api`, entonces recibe 404.
-- [ ] Dado que `SWAGGER_ENABLED=true`, cuando abro `/api`, entonces veo la documentación como hoy.
+- [x] Dado que `SWAGGER_ENABLED` no es `true`, cuando alguien abre `/api`, entonces recibe 404.
+- [x] Dado que `SWAGGER_ENABLED=true`, cuando abro `/api`, entonces veo la documentación como hoy.
 
 ## Plan
 - Mover la configuración de Swagger a la configuración compartida, para que los e2e la usen igual que producción.
