@@ -158,6 +158,22 @@ Como usuario de MediAlert, quiero que la API responda con las cabeceras de segur
 - Agregar helmet en la configuración compartida. Hay que preguntar antes de instalar `helmet`.
 - Un e2e que revisa las cabeceras y que `/api` carga.
 
+## Decisiones (2026-12-21)
+- Se instala `helmet` (aprobado), versión 8, al llegar al verde del primer test.
+- helmet va con su configuración por defecto, sin ajustar la CSP. Si en la verificación manual Swagger muestra errores de CSP, se detiene y se decide.
+- helmet va en la primera línea de `configurarApp`, antes de trust proxy, CORS y el pipe. En Express un middleware solo corre para las rutas registradas después de él, y `configurarSwagger` registra `/api` directo en Express: con helmet después, Swagger quedaría sin cabeceras.
+- Se deja el `Strict-Transport-Security` (HSTS) que helmet manda por defecto, sin test propio: en Render (HTTPS) protege, y en local por http el navegador lo ignora.
+- Revisado: la plantilla de Swagger carga sus scripts como archivos del mismo origen y solo usa estilos en línea, que la CSP por defecto permite. El frontend llama a la API con axios (CORS), también para descargar archivos, así que `Cross-Origin-Resource-Policy: same-origin` no debería bloquearlo. Las dos cosas se confirman a mano.
+- Tests aprobados (`test/cabeceras-seguridad.e2e-spec.ts`):
+  1. `GET /` responde con `X-Content-Type-Options: nosniff`.
+  2. `GET /` no responde con `X-Powered-By`.
+  3. Una respuesta de error (401 en una ruta protegida sin token) también trae `nosniff` (agregado a los criterios originales).
+  4. Con `SWAGGER_ENABLED=true`, `GET /api` responde 200 con `nosniff`, y sus scripts (`swagger-ui-bundle.js`, `swagger-ui-init.js`) responden 200 (ampliado: protege el orden helmet → Swagger).
+- Verificación manual:
+  - M1. Abrir `/api` con `SWAGGER_ENABLED=true` en el navegador: la página se ve, no hay errores de CSP en la consola y "Try it out" funciona.
+  - M2. El frontend en local (Vite :5173) contra el backend con helmet: login, reservas y descarga de un archivo de Mis archivos funcionan.
+  - M3. Lo mismo en producción (Vercel + Render), pendiente para la historia 05.
+
 ## Fuera de alcance
 - Ajustar a mano la Content-Security-Policy del frontend (vive en Vercel).
 - Quitar los orígenes localhost de CORS en producción.
