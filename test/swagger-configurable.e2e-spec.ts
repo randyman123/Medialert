@@ -87,3 +87,30 @@ describe('Swagger sin SWAGGER_ENABLED (e2e)', () => {
     });
   });
 });
+
+describe.each(['TRUE', '1', 'si'])(
+  'Swagger con SWAGGER_ENABLED=%s (e2e)',
+  (valor) => {
+    let app: INestApplication<App>;
+    const valorOriginal = process.env.SWAGGER_ENABLED;
+
+    beforeAll(async () => {
+      app = await crearAppConSwagger(valor);
+    });
+
+    afterAll(async () => {
+      await app.close();
+      if (valorOriginal === undefined) {
+        delete process.env.SWAGGER_ENABLED;
+      } else {
+        process.env.SWAGGER_ENABLED = valorOriginal;
+      }
+    });
+
+    it('GET /api responde 404: solo el texto exacto "true" enciende Swagger', async () => {
+      const pagina = await request(app.getHttpServer()).get('/api');
+
+      expect(pagina.status).toBe(404);
+    });
+  },
+);
