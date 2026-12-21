@@ -12,7 +12,7 @@ Backend (repo root):
 
 ```bash
 docker compose up -d          # MySQL 8 on :3307 + LocalStack (S3 only) on :4566
-npm run start:dev             # API on :3000, Swagger at /api
+npm run start:dev             # API on :3000; Swagger at /api only with SWAGGER_ENABLED=true
 npm run build                 # nest build -> dist/ (uses tsconfig.build.json)
 npx eslint "src/**/*.ts"      # lint without writing; `npm run lint` runs with --fix
 npm test                      # jest, rootDir=src, *.spec.ts
@@ -40,6 +40,7 @@ Known state (see `docs/auditoria.md`): most backend `*.spec.ts` are unmodified `
 Copy `.env.example` → `.env` (root) and `frontend/.env.example` → `frontend/.env`. Notes:
 - If `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` or `AWS_S3_BUCKET` is missing, `S3Service` stays disabled (warning in the log) and `/s3/*` responds 503; the rest of the API works. `AWS_ENDPOINT=http://localhost:4566` points at LocalStack; `localstack/init/01-create-s3.sh` creates the bucket on container start.
 - Empty DB bootstrap: **first** set `SEED_ADMIN_CONTRASENA` and `SEED_RECEPCION_CONTRASENA` (without them the seed skips ADMIN/RECEPCION and you end up with no ADMIN), then set `SEED_BOOTSTRAP_ENABLED=true`, call `POST /seed/bootstrap` (public), and set it back to `false`. Afterwards use `POST /seed/base` (ADMIN). Both routes run the same `SeedService.ejecutarSeedBase()`, which only creates what is missing. Demo users: `admin@` / `recepcion@medialert.cl` with the configured passwords; `paciente@medialert.cl` / `demo-medialert` (public on purpose). See `docs/historias/04-seguridad-demo.md` (04a).
+- Swagger (`/api`, `/api-json`, `/api-yaml`) is mounted in `configurarApp` (`configurarSwagger`) only when `SWAGGER_ENABLED` is exactly `true`; otherwise those routes return 404. Off by default and not set on Render; `.env.example` has `false`.
 - `VITE_API_URL` is baked in at build time (defaults to `http://localhost:3000`).
 - TypeORM uses `synchronize: true` with `autoLoadEntities` — entity changes alter the schema directly; there are no migrations.
 

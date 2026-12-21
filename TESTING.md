@@ -25,11 +25,13 @@ docker compose up -d
 npm run start:dev
 ```
 
-Swagger:
+Swagger (requiere `SWAGGER_ENABLED=true` en tu `.env` local; sin esa variable `/api` responde 404):
 
 ```text
 http://localhost:3000/api
 ```
+
+Todos los pasos de este checklist que usan el canal "Swagger" necesitan `SWAGGER_ENABLED=true`. En producción (Render) Swagger está apagado: para probar ahí, enciéndelo un rato y apágalo al terminar, o usa la UI o curl.
 
 ### Frontend
 

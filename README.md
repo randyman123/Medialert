@@ -174,11 +174,13 @@ Variables útiles para demo:
 npm run start:dev
 ```
 
-Swagger:
+Swagger (apagado por defecto; pon `SWAGGER_ENABLED=true` en tu `.env` local para verlo):
 
 ```text
 http://localhost:3000/api
 ```
+
+Sin esa variable, `/api`, `/api-json` y `/api-yaml` responden 404. Solo el texto exacto `true` lo enciende. En producción (Render) no se define.
 
 ### Frontend
 
@@ -218,7 +220,7 @@ SEED_BOOTSTRAP_ENABLED=true
 ```
 
 2. Levanta el backend.
-3. En Swagger ejecuta:
+3. Ejecuta (en local desde Swagger, con `SWAGGER_ENABLED=true`; en producción con curl, porque ahí Swagger está apagado):
 
 ```text
 POST /seed/bootstrap

@@ -34,7 +34,7 @@ Los guards **no son globales** (no hay `APP_GUARD`): cada controller debe acorda
 3. **"Control de acceso por roles con Guards"**: es parcial. Hay endpoints sensibles sin guard (ver §2).
 4. **Bloqueo pesimista**: ✅ real en `reservas.service.ts` (crear y cancelar, dentro de `dataSource.transaction`).
 5. **Seeds**: ✅ reales (`seed.service.ts`, 580 líneas). Solo para demo.
-6. **Swagger**: ✅ en `/api`, pero **expuesto también en producción**.
+6. **Swagger**: ✅ en `/api`, ✅ ~~pero **expuesto también en producción**~~. **Resuelto en la historia 04d (2026-12-21):** Swagger (`/api`, `/api-json`, `/api-yaml`) solo se monta con `SWAGGER_ENABLED=true` exacto; sin la variable responde 404. Lo cubre `test/swagger-configurable.e2e-spec.ts`.
 7. **Tests**: el README habla de pruebas, pero la suite falla (ver §4).
 
 ## 2. Seguridad
@@ -71,7 +71,7 @@ Los guards **no son globales** (no hay `APP_GUARD`): cada controller debe acorda
 - ✅ Usa una allowlist con `CORS_ORIGINS` y añade siempre los orígenes de localhost, **también en producción** (riesgo bajo, pero innecesario).
 - ✅ ~~Un origen rechazado lanza `Error`, lo que produce un 500 en vez de un rechazo limpio.~~ **Resuelto en la historia 03c (2026-12-16):** un origen no permitido responde sin cabeceras CORS, no da 500 y deja un aviso en el log.
 - Falta `helmet` y `trust proxy` (Render está detrás de un proxy).
-- Swagger público en producción.
+- ✅ ~~Swagger público en producción.~~ **Resuelto en la historia 04d (2026-12-21):** Swagger (`/api`, `/api-json`, `/api-yaml`) solo se monta con `SWAGGER_ENABLED=true` exacto; sin la variable responde 404. Lo cubre `test/swagger-configurable.e2e-spec.ts`.
 
 ## 3. Calidad de código y deuda técnica
 - **`synchronize: true` en todos los entornos, producción incluida** (`app.module.ts:37`). Es la deuda más peligrosa: un cambio de entidad puede borrar columnas en Railway. No hay migraciones.
@@ -110,7 +110,7 @@ Los guards **no son globales** (no hay `APP_GUARD`): cada controller debe acorda
 2. 🔴 `synchronize: true` contra la base MySQL de Railway (ver §3).
 3. 🟠 **Archivos clínicos en disco efímero de Render.** `mis-archivos` en `main` guarda en `storage/`. Sin un disco persistente (`STORAGE_BASE_DIR`), los archivos se pierden en cada deploy o reinicio, mientras la base sigue apuntando a ellos.
 4. 🟠 En el plan gratuito, Render duerme el servicio, así que el `@Cron` del pastillero no se ejecuta y los recordatorios no salen. Además hay cold starts de unos 30–50 s en la primera petición desde Vercel.
-5. 🟠 Seed demo y Swagger en producción (ver §2).
+5. 🟠 Seed demo y ✅ ~~Swagger~~ en producción (ver §2). **Swagger resuelto en la historia 04d (2026-12-21):** apagado salvo `SWAGGER_ENABLED=true`. El seed demo se trató en la 04a.
 6. 🟡 No hay pipeline de CI (no existe `.github/workflows`): se despliega sin pasar tests ni lint.
 7. 🟡 Railway: confirmar backups y que la conexión use TLS. TypeORM no configura `ssl`.
 8. 🟡 `VITE_API_URL` se fija en build time: si cambia la URL de Render, hay que volver a desplegar en Vercel.
@@ -120,14 +120,14 @@ Los guards **no son globales** (no hay `APP_GUARD`): cada controller debe acorda
 2. **Verificar producción**: variables AWS en Render, `SEED_BOOTSTRAP_ENABLED=false` y cambiar o eliminar los usuarios demo si existen.
 3. **`synchronize: false` en producción** y primera migración TypeORM generada del esquema actual.
 4. ✅ ~~Quitar `linkTelemedicina` del DTO del paciente~~; usar `ParseIntPipe` y DTOs de query; `@Max` en `limite`. **En parte, resuelto en las historias 03a y 03b (2026-12-15):** `ParseIntPipe` en `centros-medicos`, DTOs de query en auditoría y bloques horarios, y tope de `limite`; **y en la 04c (2026-12-19):** `linkTelemedicina` fuera del DTO del paciente. Pendiente: `ParseIntPipe` en `agenda` (historia 04f).
-5. `helmet`, ✅ ~~`@nestjs/throttler` en login~~, Swagger solo fuera de producción, orígenes de localhost solo en desarrollo. **En parte, resuelto en la historia 04b (2026-12-19):** límite de intentos en el login con `@nestjs/throttler`. Pendiente: el resto del punto.
+5. `helmet`, ✅ ~~`@nestjs/throttler` en login~~, ✅ ~~Swagger solo fuera de producción~~, orígenes de localhost solo en desarrollo. **En parte, resuelto en las historias 04b (2026-12-19):** límite de intentos en el login con `@nestjs/throttler`; **y 04d (2026-12-21):** Swagger apagado por defecto (`SWAGGER_ENABLED`). Pendiente: `helmet` (historia 04e) y los orígenes de localhost.
 6. Tests: arreglar los specs, un e2e de autorización y los unitarios de reservas.
 7. CI mínimo con GitHub Actions: `lint` (sin `--fix`), `tsc`, `jest`.
 8. ✅ ~~Hacer `AwsModule` tolerante: si falta la configuración, no romper el arranque y avisar con log, o cargarlo solo con un flag.~~ **Resuelto en la historia 01 (2026-12-08):** `S3Service` no rompe el arranque si falta la configuración; avisa en el log y `/s3/*` responde 503.
 9. Limpieza: `medialert.zip`, `src/.env.example`, `UsuariosController` vacío, imports `src/`, enums de estado y excluir `frontend` en el `tsconfig` raíz.
 
 ## 7. Ruta recomendada por fases
-- **Fase 0: estabilizar producción (horas).** Comprobar las variables de Render, el seed y las contraseñas demo, y desactivar Swagger en producción. *Razón: hoy hay datos de pacientes expuestos y un posible deploy roto; nada más importa antes.*
+- **Fase 0: estabilizar producción (horas).** Comprobar las variables de Render, el seed y las contraseñas demo, y ✅ ~~desactivar Swagger en producción~~ (historia 04d, 2026-12-21: apagado por defecto, Render no define `SWAGGER_ENABLED`). *Razón: hoy hay datos de pacientes expuestos y un posible deploy roto; nada más importa antes.*
 - **Fase 1: autorización y validación (1–2 días).** Guards globales, roles, DTOs y pipes, `linkTelemedicina`. Incluye el e2e de autorización. *Razón: es el agujero de seguridad real y el test evita regresiones.*
 - **Fase 2: base de calidad (2–3 días).** Arreglar specs, tests de reservas y guards, lint limpio y CI. *Razón: sin red de seguridad, cualquier refactor posterior (migraciones, S3) es arriesgado.*
 - **Fase 3: datos (1–2 días).** Migraciones y `synchronize: false`. *Razón: hay que hacerlo antes de cambiar entidades para S3 o SQS, o el próximo cambio de esquema puede dañar Railway.*
@@ -212,3 +212,8 @@ Pendientes anotados durante la historia 04c (2026-12-19, rama `fix/demo-segura`)
 
 1. 🟡 **Salas de telemedicina con nombre predecible y sin marcar como privadas.** Los proveedores de video arman el nombre con `medialert-telemedicina-` más el id del bloque, y `daily-video.provider.ts` crea la sala en Daily sin pedir que sea privada. Con `TELEMEDICINA_VIDEO_PROVIDER=daily`, alguien podría adivinar el link de la consulta de otro paciente. Con `mock` (el valor por defecto) no hay riesgo. Arreglo propuesto: nombre de sala aleatorio (por ejemplo, con `randomUUID`) y sala privada en Daily con un token de acceso por participante, en una historia con su propio test.
 2. 🟢 **El paciente puede dejar su reserva de telemedicina sin sala.** `CrearReservaTelemedicinaDto` acepta `generarSalaAutomaticamente`. Si el paciente envía `false` en `POST /telemedicina/reservar`, la reserva se crea con `linkTelemedicina` vacío y la cita queda sin link. No permite poner un link falso, y el frontend siempre envía `true`, así que solo pasa llamando a la API directamente. Arreglo propuesto: quitar el campo del DTO del paciente (y del frontend, que hoy lo envía) y que el sistema decida siempre si crea la sala, en una historia con su propio test.
+
+Pendientes anotados durante la historia 04d (2026-12-21, rama `fix/demo-segura`):
+
+1. 🟢 **`src/.env.example` sigue desactualizado.** No tiene `TRUST_PROXY_SALTOS`, las variables `SEED_*_CONTRASENA`, las de AWS ni `SWAGGER_ENABLED`. Quien lo copie arma un `.env` incompleto. Ya figura en la limpieza (§6, mejora 9). Arreglo propuesto: borrarlo y dejar solo el `.env.example` de la raíz.
+2. 🟡 **Verificación manual en producción sin Swagger.** TESTING.md usa Swagger en casi todos los pasos y en Render está apagado. Para la historia 05: encenderlo un rato con `SWAGGER_ENABLED=true` y apagarlo al terminar, o usar la UI o curl.
