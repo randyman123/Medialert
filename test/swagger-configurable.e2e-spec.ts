@@ -76,4 +76,14 @@ describe('Swagger sin SWAGGER_ENABLED (e2e)', () => {
 
     expect(pagina.status).toBe(404);
   });
+
+  it('GET /api-json y GET /api-yaml también responden 404', async () => {
+    const json = await request(app.getHttpServer()).get('/api-json');
+    const yaml = await request(app.getHttpServer()).get('/api-yaml');
+
+    expect({ json: json.status, yaml: yaml.status }).toEqual({
+      json: 404,
+      yaml: 404,
+    });
+  });
 });
