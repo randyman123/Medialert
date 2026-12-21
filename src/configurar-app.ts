@@ -2,6 +2,7 @@ import { INestApplication, Logger, ValidationPipe } from '@nestjs/common';
 import { CorsOptions } from '@nestjs/common/interfaces/external/cors-options.interface';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import helmet from 'helmet';
 
 // Configuración de la app que comparten main.ts y los e2e, para que los tests
 // se comporten como producción (por ejemplo, 400 y no 500 con un body inválido).
@@ -85,6 +86,10 @@ function configurarSwagger(app: INestApplication) {
 }
 
 export function configurarApp(app: INestApplication) {
+  // Cabeceras de seguridad estándar. Va primero: en Express un middleware solo
+  // corre para las rutas registradas después de él (Swagger se registra al final).
+  app.use(helmet());
+
   (app as NestExpressApplication).set('trust proxy', obtenerSaltosDeProxy());
 
   app.enableCors({
