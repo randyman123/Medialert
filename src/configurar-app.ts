@@ -1,6 +1,7 @@
 import { INestApplication, Logger, ValidationPipe } from '@nestjs/common';
 import { CorsOptions } from '@nestjs/common/interfaces/external/cors-options.interface';
 import { NestExpressApplication } from '@nestjs/platform-express';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 
 // Configuración de la app que comparten main.ts y los e2e, para que los tests
 // se comporten como producción (por ejemplo, 400 y no 500 con un body inválido).
@@ -85,4 +86,14 @@ export function configurarApp(app: INestApplication) {
       forbidNonWhitelisted: true,
     }),
   );
+
+  const config = new DocumentBuilder()
+    .setTitle('MediAlert API')
+    .setDescription('Plataforma de reservas médicas')
+    .setVersion('1.0')
+    .addBearerAuth()
+    .build();
+
+  const document = SwaggerModule.createDocument(app, config);
+  SwaggerModule.setup('api', app, document);
 }
