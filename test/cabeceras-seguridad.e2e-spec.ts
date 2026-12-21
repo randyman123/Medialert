@@ -28,4 +28,11 @@ describe('Cabeceras de seguridad (e2e)', () => {
     expect(respuesta.status).toBe(200);
     expect(respuesta.headers['x-content-type-options']).toBe('nosniff');
   });
+
+  it('GET / no responde con X-Powered-By', async () => {
+    const respuesta = await request(app.getHttpServer()).get('/');
+
+    expect(respuesta.status).toBe(200);
+    expect(respuesta.headers).not.toHaveProperty('x-powered-by');
+  });
 });
