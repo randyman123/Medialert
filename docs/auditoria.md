@@ -70,7 +70,7 @@ Los guards **no son globales** (no hay `APP_GUARD`): cada controller debe acorda
 ### CORS / HTTP
 - ✅ Usa una allowlist con `CORS_ORIGINS` y añade siempre los orígenes de localhost, **también en producción** (riesgo bajo, pero innecesario).
 - ✅ ~~Un origen rechazado lanza `Error`, lo que produce un 500 en vez de un rechazo limpio.~~ **Resuelto en la historia 03c (2026-12-16):** un origen no permitido responde sin cabeceras CORS, no da 500 y deja un aviso en el log.
-- Falta `helmet` y `trust proxy` (Render está detrás de un proxy).
+- ✅ ~~Falta `helmet` y `trust proxy` (Render está detrás de un proxy).~~ **Resuelto en las historias 04b (2026-12-19):** `trust proxy` con `TRUST_PROXY_SALTOS` (pendiente medir el valor en Render); **y 04e (2026-12-22):** `helmet` con su configuración por defecto, primero en `configurarApp` (antes de Swagger). Lo cubre `test/cabeceras-seguridad.e2e-spec.ts`.
 - ✅ ~~Swagger público en producción.~~ **Resuelto en la historia 04d (2026-12-21):** Swagger (`/api`, `/api-json`, `/api-yaml`) solo se monta con `SWAGGER_ENABLED=true` exacto; sin la variable responde 404. Lo cubre `test/swagger-configurable.e2e-spec.ts`.
 
 ## 3. Calidad de código y deuda técnica
@@ -120,7 +120,7 @@ Los guards **no son globales** (no hay `APP_GUARD`): cada controller debe acorda
 2. **Verificar producción**: variables AWS en Render, `SEED_BOOTSTRAP_ENABLED=false` y cambiar o eliminar los usuarios demo si existen.
 3. **`synchronize: false` en producción** y primera migración TypeORM generada del esquema actual.
 4. ✅ ~~Quitar `linkTelemedicina` del DTO del paciente~~; usar `ParseIntPipe` y DTOs de query; `@Max` en `limite`. **En parte, resuelto en las historias 03a y 03b (2026-12-15):** `ParseIntPipe` en `centros-medicos`, DTOs de query en auditoría y bloques horarios, y tope de `limite`; **y en la 04c (2026-12-19):** `linkTelemedicina` fuera del DTO del paciente. Pendiente: `ParseIntPipe` en `agenda` (historia 04f).
-5. `helmet`, ✅ ~~`@nestjs/throttler` en login~~, ✅ ~~Swagger solo fuera de producción~~, orígenes de localhost solo en desarrollo. **En parte, resuelto en las historias 04b (2026-12-19):** límite de intentos en el login con `@nestjs/throttler`; **y 04d (2026-12-21):** Swagger apagado por defecto (`SWAGGER_ENABLED`). Pendiente: `helmet` (historia 04e) y los orígenes de localhost.
+5. ✅ ~~`helmet`~~, ✅ ~~`@nestjs/throttler` en login~~, ✅ ~~Swagger solo fuera de producción~~, orígenes de localhost solo en desarrollo. **En parte, resuelto en las historias 04b (2026-12-19):** límite de intentos en el login con `@nestjs/throttler`; **04d (2026-12-21):** Swagger apagado por defecto (`SWAGGER_ENABLED`); **y 04e (2026-12-22):** cabeceras de seguridad con `helmet`. Pendiente: los orígenes de localhost solo en desarrollo.
 6. Tests: arreglar los specs, un e2e de autorización y los unitarios de reservas.
 7. CI mínimo con GitHub Actions: `lint` (sin `--fix`), `tsc`, `jest`.
 8. ✅ ~~Hacer `AwsModule` tolerante: si falta la configuración, no romper el arranque y avisar con log, o cargarlo solo con un flag.~~ **Resuelto en la historia 01 (2026-12-08):** `S3Service` no rompe el arranque si falta la configuración; avisa en el log y `/s3/*` responde 503.
