@@ -198,5 +198,15 @@ Como usuario que consulta la agenda, quiero un error claro si el médico no es u
 - Validar `medicoId` como entero con `ParseIntPipe`, igual que en los demás controladores.
 - Un e2e con los dos casos.
 
+## Decisiones (2026-12-22)
+- El 400 usa el mensaje por defecto de `ParseIntPipe` ("Validation failed (numeric string is expected)"), igual que `centros-medicos` y `telemedicina`. Los tests revisan solo el status. Un mensaje en español para todos los `ParseIntPipe` sería otra historia.
+- `ParseIntPipe` también rechaza `1.5` y la falta de `medicoId`: se agrega un test que lo deja fijado (agregado a los criterios originales).
+- Revisado: el frontend no llama a `GET /agenda` de la API (`/agenda` es una ruta de React que usa `/medicos/:id/disponibilidad`), así que el cambio no lo afecta.
+- Tests aprobados (`test/agenda-medico-id.e2e-spec.ts`), en este orden:
+  1. Con un `medicoId` válido, `GET /agenda` responde 200 con el médico (como número), la fecha y solo los bloques de ese día, como hoy. Es de caracterización: nace en verde y se comprueba con una mutación.
+  2. `GET /agenda?medicoId=abc&fecha=2026-03-16` responde 400.
+  3. `GET /agenda` con `medicoId` `1.5` o sin `medicoId` responde 400.
+
 ## Fuera de alcance
+- `medicoId` negativo o `0` (`-1`, `0`): `ParseIntPipe` los acepta y la agenda responde 200 vacía, porque no hay médico con ese id. Queda como pendiente menor en `docs/auditoria.md`.
 - Validar el formato de `fecha` (historia aparte, como `desde`/`hasta` en bloques horarios).
