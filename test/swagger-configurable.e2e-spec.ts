@@ -4,6 +4,7 @@ import request from 'supertest';
 import { App } from 'supertest/types';
 import { AppModule } from './../src/app.module';
 import { configurarApp } from './../src/configurar-app';
+import { restaurarSwaggerEnabled } from './restaurar-swagger-enabled';
 
 // Crea la app como los demás e2e, con SWAGGER_ENABLED fijado por el test
 // (undefined = sin la variable), para no depender de lo que traiga la shell.
@@ -22,15 +23,6 @@ async function crearAppConSwagger(valor: string | undefined) {
   configurarApp(app);
   await app.init();
   return app;
-}
-
-// Deja SWAGGER_ENABLED como estaba antes del test, para no afectar a otros specs.
-function restaurarSwaggerEnabled(valorOriginal: string | undefined) {
-  if (valorOriginal === undefined) {
-    delete process.env.SWAGGER_ENABLED;
-  } else {
-    process.env.SWAGGER_ENABLED = valorOriginal;
-  }
 }
 
 describe('Swagger con SWAGGER_ENABLED=true (e2e)', () => {

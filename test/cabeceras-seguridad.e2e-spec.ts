@@ -4,6 +4,7 @@ import request from 'supertest';
 import { App } from 'supertest/types';
 import { AppModule } from './../src/app.module';
 import { configurarApp } from './../src/configurar-app';
+import { restaurarSwaggerEnabled } from './restaurar-swagger-enabled';
 
 describe('Cabeceras de seguridad (e2e)', () => {
   let app: INestApplication<App>;
@@ -62,11 +63,7 @@ describe('Cabeceras de seguridad con Swagger encendido (e2e)', () => {
 
   afterAll(async () => {
     await app.close();
-    if (valorOriginal === undefined) {
-      delete process.env.SWAGGER_ENABLED;
-    } else {
-      process.env.SWAGGER_ENABLED = valorOriginal;
-    }
+    restaurarSwaggerEnabled(valorOriginal);
   });
 
   it('GET /api responde 200 con nosniff, y sus scripts (swagger-ui-bundle.js, swagger-ui-init.js) responden 200 como JavaScript', async () => {
