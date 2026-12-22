@@ -191,8 +191,8 @@ Como usuario de MediAlert, quiero que la API responda con las cabeceras de segur
 Como usuario que consulta la agenda, quiero un error claro si el médico no es un número válido, en vez de una respuesta rara.
 
 ## Criterios de aceptación
-- [ ] Dado `GET /agenda?medicoId=abc&fecha=2026-03-16`, cuando la API responde, entonces responde 400.
-- [ ] Dado un `medicoId` válido, cuando consulto la agenda, entonces la respuesta es la misma de hoy.
+- [x] Dado `GET /agenda?medicoId=abc&fecha=2026-03-16`, cuando la API responde, entonces responde 400.
+- [x] Dado un `medicoId` válido, cuando consulto la agenda, entonces la respuesta es la misma de hoy.
 
 ## Plan
 - Validar `medicoId` como entero con `ParseIntPipe`, igual que en los demás controladores.
