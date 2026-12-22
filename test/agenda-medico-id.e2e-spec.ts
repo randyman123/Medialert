@@ -80,4 +80,13 @@ describe('Agenda: validar medicoId (e2e)', () => {
 
     expect(respuesta.status).toBe(400);
   });
+
+  it.each([
+    ['con medicoId 1.5', '/agenda?medicoId=1.5&fecha=2026-03-16'],
+    ['sin medicoId', '/agenda?fecha=2026-03-16'],
+  ])('GET /agenda %s responde 400', async (_caso, ruta) => {
+    const respuesta = await request(app.getHttpServer()).get(ruta);
+
+    expect(respuesta.status).toBe(400);
+  });
 });
