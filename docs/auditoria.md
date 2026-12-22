@@ -63,7 +63,7 @@ Los guards **no son globales** (no hay `APP_GUARD`): cada controller debe acorda
 
 ### Validación de DTOs
 - ✅ `ValidationPipe` global con `whitelist + forbidNonWhitelisted + transform`.
-- ❌ Varios controllers leen `@Query`/`@Param` como `string` y hacen `Number(...)` sin pipe (`agenda`, `bloques-horarios.listar`, `centros-medicos`). Eso produce `NaN` en queries. Hay que usar `ParseIntPipe` o DTOs de query. **En parte, resuelto en las historias 03a y 03b (2026-12-15):** `centros-medicos` usa `ParseIntPipe` en `GET`, `PATCH` y `DELETE` (03a), y `bloques-horarios.listar` usa `ListarBloquesDto` (03b). Pendiente: `agenda` sigue con `Number(medicoId)`.
+- ✅ ~~Varios controllers leen `@Query`/`@Param` como `string` y hacen `Number(...)` sin pipe (`agenda`, `bloques-horarios.listar`, `centros-medicos`).~~ Eso produce `NaN` en queries. Hay que usar `ParseIntPipe` o DTOs de query. **En parte, resuelto en las historias 03a y 03b (2026-12-15):** `centros-medicos` usa `ParseIntPipe` en `GET`, `PATCH` y `DELETE` (03a), y `bloques-horarios.listar` usa `ListarBloquesDto` (03b); **y en la 04f (2026-12-22):** `agenda` valida `medicoId` con `ParseIntPipe` (antes `medicoId=abc` daba 500 por `medicoId = NaN` en la consulta; ahora 400). Lo cubre `test/agenda-medico-id.e2e-spec.ts`.
 - ✅ ~~`limite` de paginación: comprobar que `PaginacionDto` tenga `@Max`; si no, un cliente puede pedir `limite=100000`.~~ **Resuelto en la historia 03b (2026-12-15):** `PaginacionDto` ya tenía `@Max(100)`; los listados que no lo usaban (auditoría y bloques horarios) ahora tienen tope de 1 a 100 y responden 400 fuera de rango.
 - Subida de archivos: el MIME se valida con el `mimetype` que declara el cliente, no con magic bytes. `S3Controller` no fija `limits.fileSize`.
 
@@ -119,7 +119,7 @@ Los guards **no son globales** (no hay `APP_GUARD`): cada controller debe acorda
 1. ✅ ~~**Cerrar la autorización**: `JwtGuard` y `RolesGuard` como `APP_GUARD` globales, `@Public()` explícito en login, registro y catálogos GET, y roles en `pacientes`, `centros-medicos`, `bloques-horarios` DELETE y `GET /reservas`.~~ **Resuelto en las historias 02a, 02b y 02c (2026-12-11 y 2026-12-12):** guards globales, `@Public()` en las rutas públicas y roles en `pacientes`, `centros-medicos`, `DELETE /bloques-horarios` y `GET /reservas`.
 2. **Verificar producción**: variables AWS en Render, `SEED_BOOTSTRAP_ENABLED=false` y cambiar o eliminar los usuarios demo si existen.
 3. **`synchronize: false` en producción** y primera migración TypeORM generada del esquema actual.
-4. ✅ ~~Quitar `linkTelemedicina` del DTO del paciente~~; usar `ParseIntPipe` y DTOs de query; `@Max` en `limite`. **En parte, resuelto en las historias 03a y 03b (2026-12-15):** `ParseIntPipe` en `centros-medicos`, DTOs de query en auditoría y bloques horarios, y tope de `limite`; **y en la 04c (2026-12-19):** `linkTelemedicina` fuera del DTO del paciente. Pendiente: `ParseIntPipe` en `agenda` (historia 04f).
+4. ✅ ~~Quitar `linkTelemedicina` del DTO del paciente~~; ✅ ~~usar `ParseIntPipe` y DTOs de query~~; ✅ ~~`@Max` en `limite`~~. **En parte, resuelto en las historias 03a y 03b (2026-12-15):** `ParseIntPipe` en `centros-medicos`, DTOs de query en auditoría y bloques horarios, y tope de `limite`; **en la 04c (2026-12-19):** `linkTelemedicina` fuera del DTO del paciente; **y en la 04f (2026-12-22):** `ParseIntPipe` en `agenda`.
 5. ✅ ~~`helmet`~~, ✅ ~~`@nestjs/throttler` en login~~, ✅ ~~Swagger solo fuera de producción~~, orígenes de localhost solo en desarrollo. **En parte, resuelto en las historias 04b (2026-12-19):** límite de intentos en el login con `@nestjs/throttler`; **04d (2026-12-21):** Swagger apagado por defecto (`SWAGGER_ENABLED`); **y 04e (2026-12-22):** cabeceras de seguridad con `helmet`. Pendiente: los orígenes de localhost solo en desarrollo.
 6. Tests: arreglar los specs, un e2e de autorización y los unitarios de reservas.
 7. CI mínimo con GitHub Actions: `lint` (sin `--fix`), `tsc`, `jest`.
@@ -217,3 +217,7 @@ Pendientes anotados durante la historia 04d (2026-12-21, rama `fix/demo-segura`)
 
 1. 🟢 **`src/.env.example` sigue desactualizado.** No tiene `TRUST_PROXY_SALTOS`, las variables `SEED_*_CONTRASENA`, las de AWS ni `SWAGGER_ENABLED`. Quien lo copie arma un `.env` incompleto. Ya figura en la limpieza (§6, mejora 9). Arreglo propuesto: borrarlo y dejar solo el `.env.example` de la raíz.
 2. 🟡 **Verificación manual en producción sin Swagger.** TESTING.md usa Swagger en casi todos los pasos y en Render está apagado. Para la historia 05: encenderlo un rato con `SWAGGER_ENABLED=true` y apagarlo al terminar, o usar la UI o curl.
+
+Pendientes anotados durante la historia 04f (2026-12-22, rama `fix/demo-segura`):
+
+1. 🟢 **`GET /agenda` acepta `medicoId` negativo o `0`.** `ParseIntPipe` acepta cualquier entero, así que `medicoId=-1` o `0` responde 200 con la agenda vacía (no hay médico con ese id). No rompe nada ni filtra datos. Arreglo propuesto, si se quiere un 400: un pipe o DTO de query con `@IsInt() @Min(1)`, en una historia con su test.
