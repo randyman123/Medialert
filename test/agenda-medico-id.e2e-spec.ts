@@ -72,4 +72,12 @@ describe('Agenda: validar medicoId (e2e)', () => {
     });
     expect((respuesta.body as { agenda: unknown[] }).agenda).toHaveLength(1);
   });
+
+  it('GET /agenda?medicoId=abc&fecha=2026-03-16 responde 400', async () => {
+    const respuesta = await request(app.getHttpServer()).get(
+      '/agenda?medicoId=abc&fecha=2026-03-16',
+    );
+
+    expect(respuesta.status).toBe(400);
+  });
 });
