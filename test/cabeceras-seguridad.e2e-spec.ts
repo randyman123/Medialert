@@ -69,7 +69,7 @@ describe('Cabeceras de seguridad con Swagger encendido (e2e)', () => {
     }
   });
 
-  it('GET /api responde 200 con nosniff, y sus scripts (swagger-ui-bundle.js, swagger-ui-init.js) responden 200', async () => {
+  it('GET /api responde 200 con nosniff, y sus scripts (swagger-ui-bundle.js, swagger-ui-init.js) responden 200 como JavaScript', async () => {
     const pagina = await request(app.getHttpServer()).get('/api');
 
     expect(pagina.status).toBe(200);
@@ -86,5 +86,9 @@ describe('Cabeceras de seguridad con Swagger encendido (e2e)', () => {
       bundle: 200,
       init: 200,
     });
+
+    // Con nosniff, el navegador bloquea un script que no venga como JavaScript.
+    expect(bundle.headers['content-type']).toMatch(/javascript/);
+    expect(init.headers['content-type']).toMatch(/javascript/);
   });
 });
