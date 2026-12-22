@@ -151,8 +151,8 @@ Como responsable de la demo, quiero que la documentación de la API no sea públ
 Como usuario de MediAlert, quiero que la API responda con las cabeceras de seguridad estándar, para que el navegador me proteja de ataques comunes.
 
 ## Criterios de aceptación
-- [ ] Dado cualquier petición a la API, cuando llega la respuesta, entonces incluye `X-Content-Type-Options: nosniff` y no incluye `X-Powered-By`.
-- [ ] Dado `SWAGGER_ENABLED=true`, cuando abro `/api`, entonces la página sigue cargando bien.
+- [x] Dado cualquier petición a la API, cuando llega la respuesta, entonces incluye `X-Content-Type-Options: nosniff` y no incluye `X-Powered-By`.
+- [x] Dado `SWAGGER_ENABLED=true`, cuando abro `/api`, entonces la página sigue cargando bien. (Parte automática: `/api` responde 200 y sus scripts llegan como JavaScript. Que se vea bien en el navegador es la verificación manual M1.)
 
 ## Plan
 - Agregar helmet en la configuración compartida. Hay que preguntar antes de instalar `helmet`.
@@ -168,11 +168,18 @@ Como usuario de MediAlert, quiero que la API responda con las cabeceras de segur
   1. `GET /` responde con `X-Content-Type-Options: nosniff`.
   2. `GET /` no responde con `X-Powered-By`.
   3. Una respuesta de error (401 en una ruta protegida sin token) también trae `nosniff` (agregado a los criterios originales).
-  4. Con `SWAGGER_ENABLED=true`, `GET /api` responde 200 con `nosniff`, y sus scripts (`swagger-ui-bundle.js`, `swagger-ui-init.js`) responden 200 (ampliado: protege el orden helmet → Swagger).
+  4. Con `SWAGGER_ENABLED=true`, `GET /api` responde 200 con `nosniff`, y sus scripts (`swagger-ui-bundle.js`, `swagger-ui-init.js`) responden 200 como JavaScript (ampliado: protege el orden helmet → Swagger; el `Content-Type` se agregó el 2026-12-22 porque, con `nosniff`, el navegador bloquea un script que no venga como JavaScript).
 - Verificación manual:
   - M1. Abrir `/api` con `SWAGGER_ENABLED=true` en el navegador: la página se ve, no hay errores de CSP en la consola y "Try it out" funciona.
   - M2. El frontend en local (Vite :5173) contra el backend con helmet: login, reservas y descarga de un archivo de Mis archivos funcionan.
   - M3. Lo mismo en producción (Vercel + Render), pendiente para la historia 05.
+
+## Verificación manual pendiente (2026-12-22)
+- [ ] M1 y M2: las verifica Randy a mano (2026-12-22, en la tarde).
+
+## Pendientes para la historia 05 (verificación manual)
+- [ ] M3: en producción (Vercel + Render), login, reservas y descarga de un archivo de Mis archivos funcionan con helmet.
+- [ ] Comprobar en Render que `bcrypt` funciona en una instalación limpia (login y seed). Al instalar `helmet`, npm avisó que no ejecutó los scripts de instalación de `bcrypt` (`node-gyp rebuild`), `fsevents` y `unrs-resolver` ("install-scripts"). En local funciona porque `bcrypt` ya estaba compilado.
 
 ## Fuera de alcance
 - Ajustar a mano la Content-Security-Policy del frontend (vive en Vercel).
