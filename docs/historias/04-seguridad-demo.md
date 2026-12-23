@@ -251,8 +251,8 @@ Como responsable de la demo publicada, quiero que la app me avise al arrancar en
 Como responsable de la demo, quiero que el seed me avise cuando recorta espacios de la contraseña del personal que configuré, para saber con qué contraseña exacta voy a iniciar sesión.
 
 ## Criterios de aceptación
-- [ ] Dado `SEED_ADMIN_CONTRASENA` con espacios al principio y al final, cuando ejecuto el seed, entonces `admin@medialert.cl` entra con la contraseña recortada, la versión con espacios da 401 y la respuesta trae un aviso de que se recortaron los espacios.
-- [ ] Dado `SEED_ADMIN_CONTRASENA` con solo espacios, cuando ejecuto el seed, entonces no se crea `admin@medialert.cl` y la respuesta avisa que falta la variable, igual que hoy.
+- [x] Dado `SEED_ADMIN_CONTRASENA` con espacios al principio y al final, cuando ejecuto el seed, entonces `admin@medialert.cl` entra con la contraseña recortada, la versión con espacios da 401 y la respuesta trae un aviso de que se recortaron los espacios.
+- [x] Dado `SEED_ADMIN_CONTRASENA` con solo espacios, cuando ejecuto el seed, entonces no se crea `admin@medialert.cl` y la respuesta avisa que falta la variable, igual que hoy.
 
 ## Plan
 - En `crearPersonalSiHayContrasena` (`src/seed/seed.service.ts`), seguir recortando los espacios, y si el valor configurado cambió al recortarlo, agregar un aviso en `avisos`.
