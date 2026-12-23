@@ -37,4 +37,15 @@ describe('crearOpcionesBaseDatos', () => {
       ssl: { minVersion: 'TLSv1.2', rejectUnauthorized: true },
     });
   });
+
+  it.each(['TRUE', '1'])(
+    "con DB_SSL distinto de 'true' (%s), no usa ssl",
+    (valor) => {
+      const config = new ConfigService({ ...VARIABLES_BASE, DB_SSL: valor });
+
+      const opciones = crearOpcionesBaseDatos(config);
+
+      expect(opciones).not.toHaveProperty('ssl');
+    },
+  );
 });
