@@ -250,13 +250,22 @@ export class SeedService {
     rol: RolUsuario,
     avisos: string[],
   ) {
-    const contrasena = this.configService.get<string>(variable)?.trim();
+    const valorConfigurado = this.configService.get<string>(variable);
+    const contrasena = valorConfigurado?.trim();
 
     if (!contrasena) {
       avisos.push(
         `No se creó ${correo}: falta la variable ${variable} en la configuración.`,
       );
       return null;
+    }
+
+    // Lo normal es un espacio o salto de línea pegado por error en Render:
+    // se recorta, pero se avisa para que se sepa con qué contraseña se entra.
+    if (contrasena !== valorConfigurado) {
+      avisos.push(
+        `Se recortaron espacios al principio o al final de ${variable}: ${correo} entra con la contraseña sin esos espacios.`,
+      );
     }
 
     return this.crearUsuarioSiNoExiste(correo, contrasena, rol);
