@@ -205,6 +205,8 @@ Tanto `POST /seed/bootstrap` como `POST /seed/base` crean los mismos usuarios de
 
 Si falta `SEED_ADMIN_CONTRASENA` o `SEED_RECEPCION_CONTRASENA`, el seed no crea ese usuario y lo explica en `avisos` de la respuesta. El paciente demo y los datos de ejemplo se crean igual. El seed solo crea lo que falta: no cambia la contraseña de un usuario que ya existe.
 
+El seed recorta los espacios al principio y al final de `SEED_ADMIN_CONTRASENA` y `SEED_RECEPCION_CONTRASENA` (por ejemplo, un espacio o un salto de línea pegado por error en Render). Si recorta algo, lo avisa en `avisos`: inicia sesión con la contraseña sin esos espacios. Una variable con solo espacios cuenta como que falta.
+
 Para preparar la demo se usa `admin@medialert.cl` con la contraseña que configuraste.
 
 ## Cómo inicializar una base vacía
