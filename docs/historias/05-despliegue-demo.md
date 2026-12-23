@@ -35,14 +35,25 @@ Datos del código que cambian el plan:
 Como responsable de la demo, quiero que el backend se conecte a la base con SSL cuando lo pido, para poder usar TiDB Cloud Starter, que exige conexión cifrada.
 
 ## Criterios de aceptación
-- [ ] Dado `DB_SSL=true`, cuando el backend arma la conexión, entonces la conexión pide SSL y rechaza certificados no válidos.
-- [ ] Dado que `DB_SSL` no es `true` (local con Docker, e2e), cuando el backend arranca, entonces se conecta sin SSL, igual que hoy.
+- [x] Dado `DB_SSL=true`, cuando el backend arma la conexión, entonces la conexión pide SSL y rechaza certificados no válidos.
+- [x] Dado que `DB_SSL` no es `true` (local con Docker, e2e), cuando el backend arranca, entonces se conecta sin SSL, igual que hoy.
 
 ## Plan
 - Sacar la configuración de TypeORM a una función pequeña que se pueda probar sin base de datos.
 - Si `DB_SSL=true`, agregar SSL con verificación de certificado (TLS 1.2 o más). Si no, nada cambia.
 - Documentar `DB_SSL` en `.env.example` (sin valores reales).
 - Un test unitario con los dos casos. El e2e actual confirma que en local todo sigue igual.
+
+## Decisiones (2026-12-23)
+- La configuración vive en `crearOpcionesBaseDatos(cfg)` (`src/opciones-base-datos.ts`); `app.module.ts` solo la usa como `useFactory`.
+- SSL se enciende solo con `DB_SSL` exactamente igual a `true`, como `SWAGGER_ENABLED`. Con SSL: `{ minVersion: 'TLSv1.2', rejectUnauthorized: true }`, sin certificado propio: Node ya confía en las autoridades públicas que usa TiDB (se confirma a mano en la 05d).
+- `test/e2e-env.ts` fija `DB_SSL: 'false'`, para que un `.env` local con `true` no rompa los e2e contra el MySQL de Docker.
+- Tests aprobados (`src/opciones-base-datos.spec.ts`, unitarios, sin MySQL):
+  1. Sin `DB_SSL`, arma la conexión como hoy y sin `ssl`.
+  2. Con `DB_SSL=true`, pide SSL y rechaza certificados no válidos.
+  3. Con `DB_SSL` distinto de `'true'` (`TRUE`, `1`), no usa `ssl` (agregado a los criterios originales). Nace en verde y se comprueba con una mutación (`!!DB_SSL` lo hace fallar).
+- El e2e completo sigue en verde (19 suites, 136 tests): en local se conecta sin SSL.
+- Verificación manual: M1, en la 05d, el backend en Render se conecta a TiDB con `DB_SSL=true` (log sin errores de conexión; login y bootstrap funcionan).
 
 ## Fuera de alcance
 - Migraciones (sigue `synchronize: true`), backups de TiDB y el `src/.env.example` viejo.
@@ -90,6 +101,7 @@ Como responsable de la demo, quiero publicar frontend, backend y base en los pla
 Como responsable de la demo, quiero verificar en producción los pendientes de la 04, para cerrar lo que en local no se puede probar.
 
 ## Checklist (a mano)
+- [ ] 05a-M1: el backend en Render se conecta a TiDB con `DB_SSL=true` (log sin errores de conexión).
 - [ ] Logs de Render: `bcrypt` compiló en la instalación limpia; login y seed funcionan.
 - [ ] `/api` responde 404 (Swagger apagado).
 - [ ] M3: login, reservas y descarga de un archivo de Mis archivos con helmet (Vercel + Render).
