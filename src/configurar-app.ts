@@ -50,6 +50,13 @@ function obtenerSaltosDeProxy() {
   const valor = process.env.TRUST_PROXY_SALTOS?.trim();
 
   if (!valor) {
+    // Render define RENDER_EXTERNAL_URL sola: ahí, sin la variable, todos los
+    // usuarios comparten el límite de intentos de login.
+    if (process.env.RENDER_EXTERNAL_URL) {
+      loggerProxy.warn(
+        'TRUST_PROXY_SALTOS no está configurada y la app corre en Render (RENDER_EXTERNAL_URL). Se usa 0: todos los usuarios comparten el límite de intentos de login. Mide los proxies de Render y configura la variable.',
+      );
+    }
     return 0;
   }
 
