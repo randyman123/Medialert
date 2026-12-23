@@ -3,6 +3,7 @@ import { INestApplication } from '@nestjs/common';
 import { App } from 'supertest/types';
 import { AppModule } from './../src/app.module';
 import { configurarApp } from './../src/configurar-app';
+import { fijarVariableEntorno } from './fijar-variable-entorno';
 
 describe('Aviso si falta TRUST_PROXY_SALTOS en Render (e2e)', () => {
   let app: INestApplication<App>;
@@ -16,21 +17,12 @@ describe('Aviso si falta TRUST_PROXY_SALTOS en Render (e2e)', () => {
     warn: jest.fn(),
   };
 
-  // undefined = sin la variable; así el test no depende de la shell.
-  function fijarVariable(nombre: string, valor: string | undefined) {
-    if (valor === undefined) {
-      delete process.env[nombre];
-    } else {
-      process.env[nombre] = valor;
-    }
-  }
-
   async function arrancarApp(variables: {
     render: string | undefined;
     saltos: string | undefined;
   }) {
-    fijarVariable('RENDER_EXTERNAL_URL', variables.render);
-    fijarVariable('TRUST_PROXY_SALTOS', variables.saltos);
+    fijarVariableEntorno('RENDER_EXTERNAL_URL', variables.render);
+    fijarVariableEntorno('TRUST_PROXY_SALTOS', variables.saltos);
     logFalso.warn.mockClear();
 
     const moduleFixture: TestingModule = await Test.createTestingModule({
@@ -51,8 +43,8 @@ describe('Aviso si falta TRUST_PROXY_SALTOS en Render (e2e)', () => {
 
   afterEach(async () => {
     await app.close();
-    fijarVariable('RENDER_EXTERNAL_URL', renderOriginal);
-    fijarVariable('TRUST_PROXY_SALTOS', saltosOriginal);
+    fijarVariableEntorno('RENDER_EXTERNAL_URL', renderOriginal);
+    fijarVariableEntorno('TRUST_PROXY_SALTOS', saltosOriginal);
   });
 
   it('con RENDER_EXTERNAL_URL y sin TRUST_PROXY_SALTOS, al arrancar avisa en el log nombrando TRUST_PROXY_SALTOS', async () => {

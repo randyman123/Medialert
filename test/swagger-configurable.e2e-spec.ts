@@ -4,16 +4,12 @@ import request from 'supertest';
 import { App } from 'supertest/types';
 import { AppModule } from './../src/app.module';
 import { configurarApp } from './../src/configurar-app';
-import { restaurarSwaggerEnabled } from './restaurar-swagger-enabled';
+import { fijarVariableEntorno } from './fijar-variable-entorno';
 
 // Crea la app como los demás e2e, con SWAGGER_ENABLED fijado por el test
 // (undefined = sin la variable), para no depender de lo que traiga la shell.
 async function crearAppConSwagger(valor: string | undefined) {
-  if (valor === undefined) {
-    delete process.env.SWAGGER_ENABLED;
-  } else {
-    process.env.SWAGGER_ENABLED = valor;
-  }
+  fijarVariableEntorno('SWAGGER_ENABLED', valor);
 
   const moduleFixture: TestingModule = await Test.createTestingModule({
     imports: [AppModule],
@@ -35,7 +31,7 @@ describe('Swagger con SWAGGER_ENABLED=true (e2e)', () => {
 
   afterAll(async () => {
     await app.close();
-    restaurarSwaggerEnabled(valorOriginal);
+    fijarVariableEntorno('SWAGGER_ENABLED', valorOriginal);
   });
 
   it('GET /api responde 200 con la página de Swagger, y GET /api-json trae el título "MediAlert API"', async () => {
@@ -61,7 +57,7 @@ describe('Swagger sin SWAGGER_ENABLED (e2e)', () => {
 
   afterAll(async () => {
     await app.close();
-    restaurarSwaggerEnabled(valorOriginal);
+    fijarVariableEntorno('SWAGGER_ENABLED', valorOriginal);
   });
 
   it('GET /api responde 404', async () => {
@@ -93,7 +89,7 @@ describe.each(['TRUE', '1', 'si'])(
 
     afterAll(async () => {
       await app.close();
-      restaurarSwaggerEnabled(valorOriginal);
+      fijarVariableEntorno('SWAGGER_ENABLED', valorOriginal);
     });
 
     it('GET /api responde 404: solo el texto exacto "true" enciende Swagger', async () => {
