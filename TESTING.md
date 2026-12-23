@@ -25,11 +25,13 @@ docker compose up -d
 npm run start:dev
 ```
 
-Swagger:
+Swagger (requiere `SWAGGER_ENABLED=true` en tu `.env` local; sin esa variable `/api` responde 404):
 
 ```text
 http://localhost:3000/api
 ```
+
+Todos los pasos de este checklist que usan el canal "Swagger" necesitan `SWAGGER_ENABLED=true`. En producción (Render) Swagger está apagado: para probar ahí, enciéndelo un rato y apágalo al terminar, o usa la UI o curl.
 
 ### Frontend
 
@@ -66,9 +68,12 @@ DB_NAME=medialert
 JWT_SECRETO=super-secret-dev
 JWT_EXPIRA=8h
 SEED_BOOTSTRAP_ENABLED=true
+SEED_ADMIN_CONTRASENA=<elige una contraseña>
+SEED_RECEPCION_CONTRASENA=<elige una contraseña>
 ```
 
 Notas:
+- Configura `SEED_ADMIN_CONTRASENA` y `SEED_RECEPCION_CONTRASENA` ANTES de llamar a `POST /seed/bootstrap`. Si falta alguna, el seed no crea ese usuario (lo avisa en `avisos` de la respuesta) y te puedes quedar sin admin.
 - `SEED_BOOTSTRAP_ENABLED=true` se usa solo para inicializar una base vacia.
 - Despues del bootstrap, vuelve a `false`.
 
@@ -76,13 +81,13 @@ Notas:
 
 Generadas tanto por `POST /seed/bootstrap` como por `POST /seed/base`:
 
-- `admin@medialert.cl / 123456`
-- `recepcion@medialert.cl / 123456`
-- `paciente@medialert.cl / 123456`
+- `paciente@medialert.cl / demo-medialert` (publica a proposito, la muestra la pantalla de login)
+- `admin@medialert.cl` / valor de `SEED_ADMIN_CONTRASENA`
+- `recepcion@medialert.cl` / valor de `SEED_RECEPCION_CONTRASENA`
 
-Credencial demo principal para preparar y validar el entorno:
+Credencial principal para preparar y validar el entorno:
 
-- `admin@medialert.cl / 123456`
+- `admin@medialert.cl` / valor de `SEED_ADMIN_CONTRASENA`
 
 ## 3. Orden Recomendado De Prueba
 
@@ -113,8 +118,9 @@ Endpoint:
 - `POST /seed/bootstrap`
 
 Resultado esperado:
-- respuesta `200`
-- crea admin, recepcion, paciente demo
+- respuesta `201`
+- crea admin y recepcion (si sus variables `SEED_*` estan configuradas) y el paciente demo
+- `avisos` vacio; si falta una contraseña, `avisos` dice cual
 - crea especialidad demo
 - crea medico demo
 - crea bloques futuros presenciales y de telemedicina
@@ -138,7 +144,7 @@ Body:
 ```json
 {
   "correo": "admin@medialert.cl",
-  "contrasena": "123456"
+  "contrasena": "<valor de SEED_ADMIN_CONTRASENA>"
 }
 ```
 
@@ -161,7 +167,7 @@ Body:
 ```json
 {
   "correo": "paciente@medialert.cl",
-  "contrasena": "123456"
+  "contrasena": "demo-medialert"
 }
 ```
 
@@ -430,3 +436,31 @@ El proyecto queda listo para publicar si se cumple todo esto:
 - telemedicina lista y reserva correctamente
 - mis archivos funciona con subida, listado y descarga
 - pastillero funciona con CRUD basico del paciente
+
+## 7. Tests Automatizados E2E
+
+Los e2e arrancan la app completa (`AppModule`) contra el MySQL de docker-compose,
+pero en una base separada: `medialert_test`. No tocan la base `medialert` ni AWS real.
+
+Requisito: MySQL de docker-compose corriendo (LocalStack no hace falta).
+
+```bash
+docker compose up -d
+npm run test:e2e
+```
+
+Que pasa al ejecutarlo:
+
+1. `test/global-setup-e2e.ts` entra como root de MySQL, borra y recrea `medialert_test`
+   y da permisos a `medialert_user`. Solo acepta nombres de base que terminen en `_test`.
+2. `test/e2e-env.ts` fija las variables del test por encima del `.env`:
+   base `medialert_test`, credenciales AWS falsas, WhatsApp y video en `mock`,
+   seed desactivado y archivos en una carpeta temporal.
+3. TypeORM (`synchronize: true`) crea las tablas en la base de test al arrancar.
+
+Notas:
+
+- Si cambiaste la contrasena de root de MySQL: `E2E_DB_ROOT_PASS=... npm run test:e2e`.
+- Cada spec e2e debe cerrar la app con `afterAll(() => app.close())`; si no,
+  Jest se queda colgado por la conexion a MySQL y el cron del pastillero.
+- Error `No pude conectar a MySQL`: revisa que `docker compose up -d` este corriendo.

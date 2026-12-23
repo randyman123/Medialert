@@ -19,6 +19,12 @@ import { MisArchivosModule } from './mis-archivos/mis-archivos.module';
 import { TelemedicinaModule } from './telemedicina/telemedicina.module';
 import { PastilleroModule } from './pastillero/pastillero.module';
 import { AwsModule } from './aws/aws.module';
+import { AppController } from './app.controller';
+import { AppService } from './app.service';
+import { APP_GUARD } from '@nestjs/core';
+import { JwtGuard } from './autenticacion/jwt.guard';
+import { RolesGuard } from './autenticacion/roles.guard';
+import { crearOpcionesBaseDatos } from './opciones-base-datos';
 
 @Module({
   imports: [
@@ -27,17 +33,7 @@ import { AwsModule } from './aws/aws.module';
 
     TypeOrmModule.forRootAsync({
       inject: [ConfigService],
-      useFactory: (cfg: ConfigService) => ({
-        type: 'mysql',
-        host: cfg.get<string>('DB_HOST'),
-        port: Number(cfg.get<string>('DB_PORT')),
-        username: cfg.get<string>('DB_USER'),
-        password: cfg.get<string>('DB_PASS'),
-        database: cfg.get<string>('DB_NAME'),
-        autoLoadEntities: true,
-        synchronize: true, // por ahora TRUE para avanzar rápido
-        dropSchema: false,
-      }),
+      useFactory: crearOpcionesBaseDatos,
     }),
 
     CentrosMedicosModule,
@@ -56,6 +52,14 @@ import { AwsModule } from './aws/aws.module';
     TelemedicinaModule,
     PastilleroModule,
     AwsModule,
+  ],
+  controllers: [AppController],
+  providers: [
+    AppService,
+    // Toda ruta exige sesión y roles declarados salvo que se marque con @Public().
+    // El orden importa: primero la sesión (401) y después el rol (403).
+    { provide: APP_GUARD, useClass: JwtGuard },
+    { provide: APP_GUARD, useClass: RolesGuard },
   ],
 })
 export class AppModule {}

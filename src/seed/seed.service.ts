@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import * as bcrypt from 'bcrypt';
 import { Between, In, Repository } from 'typeorm';
@@ -108,6 +109,9 @@ const DEMO_RESERVATIONS: DemoReservationDefinition[] = [
 
 const DEMO_DAYS_AHEAD = 14;
 
+// Pública a propósito: la pantalla de login la muestra (historia 04a).
+const CONTRASENA_PACIENTE_DEMO = 'demo-medialert';
+
 @Injectable()
 export class SeedService {
   constructor(
@@ -131,32 +135,41 @@ export class SeedService {
 
     @InjectRepository(Reserva)
     private readonly reservasRepo: Repository<Reserva>,
+
+    private readonly configService: ConfigService,
   ) {}
 
   async ejecutarSeedBase() {
     const centro = await this.crearCentroSiNoExiste();
     const especialidades = await this.crearEspecialidadesDemoSiNoExisten();
 
-    const admin = await this.crearUsuarioSiNoExiste(
+    const avisos: string[] = [];
+
+    const admin = await this.crearPersonalSiHayContrasena(
       'admin@medialert.cl',
-      '123456',
+      'SEED_ADMIN_CONTRASENA',
       RolUsuario.ADMIN,
+      avisos,
     );
 
-    const recepcion = await this.crearUsuarioSiNoExiste(
+    const recepcion = await this.crearPersonalSiHayContrasena(
       'recepcion@medialert.cl',
-      '123456',
+      'SEED_RECEPCION_CONTRASENA',
       RolUsuario.RECEPCION,
+      avisos,
     );
 
     const pacienteUsuario = await this.crearUsuarioSiNoExiste(
       'paciente@medialert.cl',
-      '123456',
+      CONTRASENA_PACIENTE_DEMO,
       RolUsuario.PACIENTE,
     );
 
     const paciente = await this.crearPacienteSiNoExiste(pacienteUsuario);
-    const medicos = await this.crearMedicosDemoSiNoExisten(centro, especialidades);
+    const medicos = await this.crearMedicosDemoSiNoExisten(
+      centro,
+      especialidades,
+    );
     const agenda = await this.crearBloquesDemoSiNoExisten(medicos);
     const reservasDemo = await this.crearReservasDemoSiNoExisten(
       paciente,
@@ -167,9 +180,10 @@ export class SeedService {
     return {
       ok: true,
       message: 'Seed base ejecutado correctamente',
+      avisos,
       usuarios: {
-        admin: admin.correo,
-        recepcion: recepcion.correo,
+        admin: admin?.correo ?? null,
+        recepcion: recepcion?.correo ?? null,
         paciente: pacienteUsuario.correo,
       },
       demo: {
@@ -180,7 +194,8 @@ export class SeedService {
         bloquesCreados: agenda.creados,
         bloquesExistentesReutilizados: agenda.reutilizados,
         bloquesDisponibles:
-          agenda.totalPresencialesDisponibles + agenda.totalTelemedicinaDisponibles,
+          agenda.totalPresencialesDisponibles +
+          agenda.totalTelemedicinaDisponibles,
         bloquesPresencialesDisponibles: agenda.totalPresencialesDisponibles,
         bloquesTelemedicinaDisponibles: agenda.totalTelemedicinaDisponibles,
         reservasDemoCreadas: reservasDemo.creadas,
@@ -231,6 +246,33 @@ export class SeedService {
     return nombres
       .map((nombre) => mapa.get(nombre))
       .filter((item): item is Especialidad => Boolean(item));
+  }
+
+  private async crearPersonalSiHayContrasena(
+    correo: string,
+    variable: string,
+    rol: RolUsuario,
+    avisos: string[],
+  ) {
+    const valorConfigurado = this.configService.get<string>(variable);
+    const contrasena = valorConfigurado?.trim();
+
+    if (!contrasena) {
+      avisos.push(
+        `No se creó ${correo}: falta la variable ${variable} en la configuración.`,
+      );
+      return null;
+    }
+
+    // Lo normal es un espacio o salto de línea pegado por error en Render:
+    // se recorta, pero se avisa para que se sepa con qué contraseña se entra.
+    if (contrasena !== valorConfigurado) {
+      avisos.push(
+        `Se recortaron espacios al principio o al final de ${variable}: ${correo} entra con la contraseña sin esos espacios.`,
+      );
+    }
+
+    return this.crearUsuarioSiNoExiste(correo, contrasena, rol);
   }
 
   private async crearUsuarioSiNoExiste(
@@ -342,7 +384,9 @@ export class SeedService {
       resultado.push(medico);
     }
 
-    return resultado.sort((a, b) => a.nombreCompleto.localeCompare(b.nombreCompleto));
+    return resultado.sort((a, b) =>
+      a.nombreCompleto.localeCompare(b.nombreCompleto),
+    );
   }
 
   private async crearBloquesDemoSiNoExisten(medicos: Medico[]) {

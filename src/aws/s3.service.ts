@@ -2,7 +2,9 @@ import {
   BadRequestException,
   Injectable,
   InternalServerErrorException,
+  Logger,
   NotFoundException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
@@ -19,6 +21,11 @@ import type { S3UploadResult } from './interfaces/s3-upload-result.interface';
 import type { S3FileSummary } from './interfaces/s3-file-summary.interface';
 import type { S3FileContent } from './interfaces/s3-file-content.interface';
 
+interface ConexionS3 {
+  client: S3Client;
+  bucket: string;
+}
+
 interface S3LikeError {
   name?: string;
   Code?: string;
@@ -27,23 +34,45 @@ interface S3LikeError {
 
 @Injectable()
 export class S3Service {
-  private readonly client: S3Client;
-  private readonly bucket: string;
+  private readonly logger = new Logger(S3Service.name);
+  // Quedan undefined cuando faltan variables AWS: usar asegurarDisponible().
+  private readonly client: S3Client | undefined;
+  private readonly bucket: string | undefined;
 
   constructor(private readonly configService: ConfigService) {
-    const region = this.getRequiredEnv('AWS_REGION');
-    const endpoint = this.configService.get<string>('AWS_ENDPOINT')?.trim();
-    const accessKeyId = this.getRequiredEnv('AWS_ACCESS_KEY_ID');
-    const secretAccessKey = this.getRequiredEnv('AWS_SECRET_ACCESS_KEY');
+    const variablesRequeridas = [
+      'AWS_REGION',
+      'AWS_ACCESS_KEY_ID',
+      'AWS_SECRET_ACCESS_KEY',
+      'AWS_S3_BUCKET',
+    ] as const;
+    const valores = Object.fromEntries(
+      variablesRequeridas.map((nombre) => [
+        nombre,
+        this.configService.get<string>(nombre)?.trim() ?? '',
+      ]),
+    ) as Record<(typeof variablesRequeridas)[number], string>;
+    const faltantes = variablesRequeridas.filter((nombre) => !valores[nombre]);
 
-    this.bucket = this.getRequiredEnv('AWS_S3_BUCKET');
+    if (faltantes.length > 0) {
+      this.logger.warn(
+        `S3 desactivado: faltan las variables de entorno ${faltantes.join(', ')}`,
+      );
+      this.client = undefined;
+      this.bucket = undefined;
+      return;
+    }
+
+    const endpoint = this.configService.get<string>('AWS_ENDPOINT')?.trim();
+
+    this.bucket = valores.AWS_S3_BUCKET;
     this.client = new S3Client({
-      region,
+      region: valores.AWS_REGION,
       endpoint: endpoint || undefined,
       forcePathStyle: Boolean(endpoint),
       credentials: {
-        accessKeyId,
-        secretAccessKey,
+        accessKeyId: valores.AWS_ACCESS_KEY_ID,
+        secretAccessKey: valores.AWS_SECRET_ACCESS_KEY,
       },
     });
   }
@@ -52,14 +81,16 @@ export class S3Service {
     file: UploadedBinaryFile,
     requestedKey?: string,
   ): Promise<S3UploadResult> {
+    const { client, bucket } = this.asegurarDisponible();
+
     if (!file || !file.buffer || file.size === 0) {
       throw new BadRequestException('Debes adjuntar un archivo válido');
     }
 
     const key = this.buildObjectKey(file.originalname, requestedKey);
-    const response = await this.client.send(
+    const response = await client.send(
       new PutObjectCommand({
-        Bucket: this.bucket,
+        Bucket: bucket,
         Key: key,
         Body: file.buffer,
         ContentType: file.mimetype || 'application/octet-stream',
@@ -67,7 +98,7 @@ export class S3Service {
     );
 
     return {
-      bucket: this.bucket,
+      bucket,
       key,
       contentType: file.mimetype || 'application/octet-stream',
       size: file.size,
@@ -76,9 +107,11 @@ export class S3Service {
   }
 
   async listFiles(): Promise<S3FileSummary[]> {
-    const response = await this.client.send(
+    const { client, bucket } = this.asegurarDisponible();
+
+    const response = await client.send(
       new ListObjectsV2Command({
-        Bucket: this.bucket,
+        Bucket: bucket,
       }),
     );
 
@@ -99,12 +132,14 @@ export class S3Service {
   }
 
   async getFile(key: string): Promise<S3FileContent> {
+    const { client, bucket } = this.asegurarDisponible();
+
     const normalizedKey = this.normalizeRequestedKey(key);
 
     try {
-      const response = await this.client.send(
+      const response = await client.send(
         new GetObjectCommand({
-          Bucket: this.bucket,
+          Bucket: bucket,
           Key: normalizedKey,
         }),
       );
@@ -129,12 +164,14 @@ export class S3Service {
   }
 
   async deleteFile(key: string): Promise<{ deleted: true; key: string }> {
+    const { client, bucket } = this.asegurarDisponible();
+
     const normalizedKey = this.normalizeRequestedKey(key);
 
     try {
-      await this.client.send(
+      await client.send(
         new HeadObjectCommand({
-          Bucket: this.bucket,
+          Bucket: bucket,
           Key: normalizedKey,
         }),
       );
@@ -148,9 +185,9 @@ export class S3Service {
       throw this.wrapUnexpectedError(error, 'No se pudo validar el archivo');
     }
 
-    await this.client.send(
+    await client.send(
       new DeleteObjectCommand({
-        Bucket: this.bucket,
+        Bucket: bucket,
         Key: normalizedKey,
       }),
     );
@@ -158,16 +195,14 @@ export class S3Service {
     return { deleted: true, key: normalizedKey };
   }
 
-  private getRequiredEnv(name: string): string {
-    const value = this.configService.get<string>(name)?.trim();
-
-    if (!value) {
-      throw new InternalServerErrorException(
-        `Falta configurar la variable de entorno ${name}`,
+  private asegurarDisponible(): ConexionS3 {
+    if (!this.client || !this.bucket) {
+      throw new ServiceUnavailableException(
+        'El almacenamiento S3 no está disponible en este entorno',
       );
     }
 
-    return value;
+    return { client: this.client, bucket: this.bucket };
   }
 
   private buildObjectKey(originalname: string, requestedKey?: string): string {

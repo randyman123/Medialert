@@ -18,6 +18,7 @@ import {
 import { JwtGuard } from '../autenticacion/jwt.guard';
 import { Roles } from '../autenticacion/roles.decorator';
 import { RolesGuard } from '../autenticacion/roles.guard';
+import { Public } from '../autenticacion/public.decorator';
 import { RolUsuario } from '../usuarios/rol-usuario.enum';
 import { CrearReservaTelemedicinaDto } from './dto/crear-reserva-telemedicina.dto';
 import { GenerarSalaTelemedicinaDto } from './dto/generar-sala-telemedicina.dto';
@@ -29,12 +30,14 @@ export class TelemedicinaController {
   constructor(private readonly telemedicinaService: TelemedicinaService) {}
 
   @Get('especialidades')
+  @Public()
   @ApiOperation({ summary: 'Listar especialidades con disponibilidad de telemedicina' })
   listarEspecialidades() {
     return this.telemedicinaService.listarEspecialidades();
   }
 
   @Get('medicos/:especialidadId')
+  @Public()
   @ApiOperation({ summary: 'Listar medicos con bloques de telemedicina para una especialidad' })
   listarMedicos(
     @Param('especialidadId', ParseIntPipe) especialidadId: number,
@@ -43,6 +46,7 @@ export class TelemedicinaController {
   }
 
   @Get('horarios/:medicoId')
+  @Public()
   @ApiOperation({ summary: 'Listar horarios disponibles de telemedicina para un medico' })
   @ApiQuery({ name: 'fecha', required: true, example: '2026-04-02' })
   listarHorarios(

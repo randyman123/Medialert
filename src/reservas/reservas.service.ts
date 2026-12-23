@@ -19,6 +19,11 @@ import { PaginacionDto } from '../common/dto/paginacion.dto';
 import { ModalidadAtencion } from '../common/enums/modalidad-atencion.enum';
 import { CrearReservaTelemedicinaDto } from '../telemedicina/dto/crear-reserva-telemedicina.dto';
 
+// El link lo pone el sistema; el paciente no puede enviarlo.
+type DatosReservaTelemedicina = CrearReservaTelemedicinaDto & {
+  linkTelemedicina?: string;
+};
+
 @Injectable()
 export class ReservasService {
   constructor(
@@ -39,10 +44,7 @@ export class ReservasService {
     return this.crearConModalidad(dto, usuario, ModalidadAtencion.PRESENCIAL);
   }
 
-  async crearTelemedicina(
-    dto: CrearReservaTelemedicinaDto,
-    usuario: JwtUsuario,
-  ) {
+  async crearTelemedicina(dto: DatosReservaTelemedicina, usuario: JwtUsuario) {
     return this.crearConModalidad(
       dto,
       usuario,
@@ -51,7 +53,7 @@ export class ReservasService {
   }
 
   private async crearConModalidad(
-    dto: CrearReservaDto | CrearReservaTelemedicinaDto,
+    dto: CrearReservaDto | DatosReservaTelemedicina,
     usuario: JwtUsuario,
     modalidad: ModalidadAtencion,
   ) {

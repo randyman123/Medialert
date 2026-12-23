@@ -1,9 +1,23 @@
-import { Controller, Get, Param, ParseIntPipe, Query } from '@nestjs/common';
-import { ApiQuery, ApiTags } from '@nestjs/swagger';
+import {
+  Controller,
+  Get,
+  Param,
+  ParseIntPipe,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
+import { ApiBearerAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { PacientesService } from './pacientes.service';
 import { PaginacionDto } from '../common/dto/paginacion.dto';
+import { JwtGuard } from '../autenticacion/jwt.guard';
+import { RolesGuard } from '../autenticacion/roles.guard';
+import { Roles } from '../autenticacion/roles.decorator';
+import { ROLES_PERSONAL } from '../usuarios/rol-usuario.enum';
 
 @ApiTags('pacientes')
+@ApiBearerAuth()
+@UseGuards(JwtGuard, RolesGuard)
+@Roles(...ROLES_PERSONAL)
 @Controller('pacientes')
 export class PacientesController {
   constructor(private readonly pacientesService: PacientesService) {}

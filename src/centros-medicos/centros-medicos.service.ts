@@ -1,7 +1,12 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { CentroMedico } from './entities/centro-medico.entity';
+import { Medico } from '../medicos/entities/medico.entity';
 import { CrearCentroMedicoDto } from './dto/crear-centro-medico.dto';
 import { ActualizarCentroMedicoDto } from './dto/actualizar-centro-medico.dto';
 
@@ -10,6 +15,8 @@ export class CentrosMedicosService {
   constructor(
     @InjectRepository(CentroMedico)
     private readonly repo: Repository<CentroMedico>,
+    @InjectRepository(Medico)
+    private readonly medicosRepo: Repository<Medico>,
   ) {}
 
   crear(dto: CrearCentroMedicoDto) {
@@ -35,6 +42,17 @@ export class CentrosMedicosService {
 
   async eliminar(id: number) {
     const item = await this.obtener(id);
+
+    const tieneMedicos = await this.medicosRepo.exist({
+      where: { centroMedico: { id } },
+    });
+
+    if (tieneMedicos) {
+      throw new ConflictException(
+        'El centro médico tiene médicos asociados y no se puede eliminar',
+      );
+    }
+
     await this.repo.remove(item);
     return { ok: true };
   }
