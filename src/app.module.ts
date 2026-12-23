@@ -24,6 +24,7 @@ import { AppService } from './app.service';
 import { APP_GUARD } from '@nestjs/core';
 import { JwtGuard } from './autenticacion/jwt.guard';
 import { RolesGuard } from './autenticacion/roles.guard';
+import { crearOpcionesBaseDatos } from './opciones-base-datos';
 
 @Module({
   imports: [
@@ -32,17 +33,7 @@ import { RolesGuard } from './autenticacion/roles.guard';
 
     TypeOrmModule.forRootAsync({
       inject: [ConfigService],
-      useFactory: (cfg: ConfigService) => ({
-        type: 'mysql',
-        host: cfg.get<string>('DB_HOST'),
-        port: Number(cfg.get<string>('DB_PORT')),
-        username: cfg.get<string>('DB_USER'),
-        password: cfg.get<string>('DB_PASS'),
-        database: cfg.get<string>('DB_NAME'),
-        autoLoadEntities: true,
-        synchronize: true, // por ahora TRUE para avanzar rápido
-        dropSchema: false,
-      }),
+      useFactory: crearOpcionesBaseDatos,
     }),
 
     CentrosMedicosModule,
