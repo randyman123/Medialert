@@ -50,7 +50,7 @@ describe('Cabeceras de seguridad con Swagger encendido (e2e)', () => {
   const valorOriginal = process.env.SWAGGER_ENABLED;
 
   beforeAll(async () => {
-    process.env.SWAGGER_ENABLED = 'true';
+    fijarVariableEntorno('SWAGGER_ENABLED', 'true');
 
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
