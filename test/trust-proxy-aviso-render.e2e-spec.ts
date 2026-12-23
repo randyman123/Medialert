@@ -63,4 +63,10 @@ describe('Aviso si falta TRUST_PROXY_SALTOS en Render (e2e)', () => {
 
     expect(avisosDeSaltos()).toHaveLength(1);
   });
+
+  it('sin RENDER_EXTERNAL_URL y sin TRUST_PROXY_SALTOS, al arrancar no deja ese aviso', async () => {
+    await arrancarApp({ render: undefined, saltos: undefined });
+
+    expect(avisosDeSaltos()).toEqual([]);
+  });
 });
