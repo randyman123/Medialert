@@ -27,4 +27,14 @@ describe('crearOpcionesBaseDatos', () => {
       dropSchema: false,
     });
   });
+
+  it('con DB_SSL=true, pide SSL y rechaza certificados no válidos', () => {
+    const config = new ConfigService({ ...VARIABLES_BASE, DB_SSL: 'true' });
+
+    const opciones = crearOpcionesBaseDatos(config);
+
+    expect(opciones).toMatchObject({
+      ssl: { minVersion: 'TLSv1.2', rejectUnauthorized: true },
+    });
+  });
 });
