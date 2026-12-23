@@ -228,7 +228,19 @@ Como responsable de la demo publicada, quiero que la app me avise al arrancar en
 - El comportamiento no cambia: sin la variable se sigue usando 0. Solo se agrega el aviso.
 - Un e2e con los tres casos, con un logger falso como en la 04b.
 
+## Decisiones (2026-12-22)
+- Si `TRUST_PROXY_SALTOS` existe pero está vacía (`''` o solo espacios), cuenta como que falta: el código ya la trata así, y también avisa (agregado a los criterios originales).
+- Texto del aviso: "TRUST_PROXY_SALTOS no está configurada y la app corre en Render (RENDER_EXTERNAL_URL). Se usa 0: todos los usuarios comparten el límite de intentos de login. Mide los proxies de Render y configura la variable." Los tests revisan solo que nombre `TRUST_PROXY_SALTOS`, como en la 04b.
+- Revisado: `RENDER_EXTERNAL_URL` la define Render sola en cada servicio web, y el e2e no la define. Cada test la fija o la borra él mismo.
+- Tests aprobados (`test/trust-proxy-aviso-render.e2e-spec.ts`), con un logger falso:
+  1. Con `RENDER_EXTERNAL_URL` y sin `TRUST_PROXY_SALTOS`, al arrancar avisa en el log nombrando `TRUST_PROXY_SALTOS`.
+  2. Sin `RENDER_EXTERNAL_URL` y sin `TRUST_PROXY_SALTOS`, al arrancar no deja ese aviso.
+  3. Con `RENDER_EXTERNAL_URL` y `TRUST_PROXY_SALTOS=1`, al arrancar no deja ese aviso.
+  4. Con `RENDER_EXTERNAL_URL` y `TRUST_PROXY_SALTOS` vacía (`''` o `'  '`), también avisa.
+- Verificación manual (historia 05): al desplegar en Render sin la variable, el aviso aparece en los logs de Render.
+
 ## Fuera de alcance
+- `TRUST_PROXY_SALTOS=0` escrito a propósito en Render: no avisa. Es una decisión explícita, aunque en Render 0 casi seguro está mal.
 - Medir cuántos proxies tiene Render y configurar la variable (sigue en los pendientes de la 05).
 - Detectar un número válido pero equivocado.
 - Avisar en otras plataformas que no sean Render.
