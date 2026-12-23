@@ -1,6 +1,6 @@
 # 04 · Seguridad mínima para publicar la demo
 
-> Estado: **aprobada** (2026-12-18). Orden 04a → 04b → 04c → 04d → 04e → 04f, separadas.
+> Estado: **aprobada** (2026-12-18). Orden 04a → 04b → 04c → 04d → 04e → 04f, separadas. El 2026-12-22, tras el code review de la 04, se agregan la 04g y la 04h.
 > Decisiones (2026-12-18): solo el PACIENTE demo tiene una contraseña visible; ADMIN y RECEPCION usan una contraseña secreta que viene de la configuración. La pantalla de login deja de mostrar admin@ y 123456. No se actualizan usuarios existentes: la base de Railway ya no existe y la nueva, en TiDB, parte vacía. Swagger se enciende con `SWAGGER_ENABLED=true` y está apagado por defecto. Límite de login: 5 intentos por minuto por IP, sin que fallen los otros e2e que hacen login. Hay que preguntar antes de instalar cada dependencia (`@nestjs/throttler`, `helmet`). La 04d va antes que la 04e, y la 04f usa `ParseIntPipe`.
 > Contexto: `docs/auditoria.md`, §2 "Secretos", "Autorización" (contraseñas demo, `linkTelemedicina`, login sin rate limiting), "Validación de DTOs" (`agenda`), "CORS / HTTP" (helmet, Swagger) y mejoras 2, 4 y 5 (§6).
 
@@ -14,6 +14,8 @@ La historia original junta seis arreglos de zonas distintas. Se divide en seis h
 - **04d · Swagger apagado por defecto** (🟡 medio-bajo).
 - **04e · Cabeceras de seguridad (helmet)** (🟢 bajo).
 - **04f · Validar `medicoId` en la agenda** (🟢 bajo).
+- **04g · Aviso si falta `TRUST_PROXY_SALTOS` en Render** (🟠 alto en producción; agregada el 2026-12-22, hallazgo 1 del code review).
+- **04h · La contraseña del personal se guarda tal cual** (🟢 bajo; agregada el 2026-12-22, hallazgo 8 del code review).
 
 Datos del código que cambian el plan:
 - El seed solo crea un usuario si no existe todavía.
@@ -210,3 +212,41 @@ Como usuario que consulta la agenda, quiero un error claro si el médico no es u
 ## Fuera de alcance
 - `medicoId` negativo o `0` (`-1`, `0`): `ParseIntPipe` los acepta y la agenda responde 200 vacía, porque no hay médico con ese id. Queda como pendiente menor en `docs/auditoria.md`.
 - Validar el formato de `fecha` (historia aparte, como `desde`/`hasta` en bloques horarios).
+
+---
+
+## Historia (04g)
+Como responsable de la demo publicada, quiero que la app me avise al arrancar en Render si no configuré `TRUST_PROXY_SALTOS`, para no dejar a todos los usuarios compartiendo los mismos 5 intentos de login por minuto sin darme cuenta.
+
+## Criterios de aceptación
+- [ ] Dado que existe `RENDER_EXTERNAL_URL` y falta `TRUST_PROXY_SALTOS`, cuando la app arranca, entonces deja un aviso en el log que nombra `TRUST_PROXY_SALTOS`.
+- [ ] Dado que no existe `RENDER_EXTERNAL_URL` (local, e2e), cuando la app arranca sin `TRUST_PROXY_SALTOS`, entonces no deja ese aviso.
+- [ ] Dado que existe `RENDER_EXTERNAL_URL` y `TRUST_PROXY_SALTOS` tiene un número válido, cuando la app arranca, entonces no deja ese aviso.
+
+## Plan
+- En `obtenerSaltosDeProxy` (`src/configurar-app.ts`), si la variable falta y existe `RENDER_EXTERNAL_URL` (Render la define sola en cada servicio web), avisar con el mismo logger `Proxy`.
+- El comportamiento no cambia: sin la variable se sigue usando 0. Solo se agrega el aviso.
+- Un e2e con los tres casos, con un logger falso como en la 04b.
+
+## Fuera de alcance
+- Medir cuántos proxies tiene Render y configurar la variable (sigue en los pendientes de la 05).
+- Detectar un número válido pero equivocado.
+- Avisar en otras plataformas que no sean Render.
+
+---
+
+## Historia (04h)
+Como responsable de la demo, quiero que la contraseña del personal que configuro sea exactamente la que sirve para iniciar sesión, para no quedar fuera por unos espacios al principio o al final.
+
+## Criterios de aceptación
+- [ ] Dado `SEED_ADMIN_CONTRASENA` con espacios al principio o al final, cuando ejecuto el seed, entonces `admin@medialert.cl` entra con la contraseña exactamente como está configurada, espacios incluidos.
+- [ ] Dado `SEED_ADMIN_CONTRASENA` con solo espacios, cuando ejecuto el seed, entonces no se crea `admin@medialert.cl` y la respuesta avisa que falta la variable, igual que hoy.
+
+## Plan
+- En `crearPersonalSiHayContrasena` (`src/seed/seed.service.ts`), usar `trim()` solo para decidir si la variable falta, y guardar el hash de la contraseña tal cual.
+- Vale igual para `SEED_RECEPCION_CONTRASENA`, porque las dos pasan por la misma función.
+- Un e2e con los dos casos.
+
+## Fuera de alcance
+- Cambiar contraseñas de usuarios que ya existen (el seed solo crea lo que falta).
+- Recortar espacios en el login o en el registro.
