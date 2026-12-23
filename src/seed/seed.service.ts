@@ -166,7 +166,10 @@ export class SeedService {
     );
 
     const paciente = await this.crearPacienteSiNoExiste(pacienteUsuario);
-    const medicos = await this.crearMedicosDemoSiNoExisten(centro, especialidades);
+    const medicos = await this.crearMedicosDemoSiNoExisten(
+      centro,
+      especialidades,
+    );
     const agenda = await this.crearBloquesDemoSiNoExisten(medicos);
     const reservasDemo = await this.crearReservasDemoSiNoExisten(
       paciente,
@@ -191,7 +194,8 @@ export class SeedService {
         bloquesCreados: agenda.creados,
         bloquesExistentesReutilizados: agenda.reutilizados,
         bloquesDisponibles:
-          agenda.totalPresencialesDisponibles + agenda.totalTelemedicinaDisponibles,
+          agenda.totalPresencialesDisponibles +
+          agenda.totalTelemedicinaDisponibles,
         bloquesPresencialesDisponibles: agenda.totalPresencialesDisponibles,
         bloquesTelemedicinaDisponibles: agenda.totalTelemedicinaDisponibles,
         reservasDemoCreadas: reservasDemo.creadas,
@@ -380,7 +384,9 @@ export class SeedService {
       resultado.push(medico);
     }
 
-    return resultado.sort((a, b) => a.nombreCompleto.localeCompare(b.nombreCompleto));
+    return resultado.sort((a, b) =>
+      a.nombreCompleto.localeCompare(b.nombreCompleto),
+    );
   }
 
   private async crearBloquesDemoSiNoExisten(medicos: Medico[]) {
