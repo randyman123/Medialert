@@ -8,9 +8,9 @@
 
 Tiene más de 3 criterios, así que se divide en cinco partes. Primero las que llevan tests (código) y después las de los paneles:
 
-- **05a · Conexión a la base con SSL** (código + test unitario).
+- **05a · Conexión a la base con SSL** (código + test unitario; ✅ terminada el 2026-12-23).
 - **05b · Mensaje del 429 en español** (✅ ya resuelta en la 04b; solo queda la verificación a mano en la 05e).
-- **05c · e2e de `POST /seed/bootstrap`** (solo test).
+- **05c · e2e de `POST /seed/bootstrap`** (solo test; ✅ terminada el 2026-12-23).
 - **05d · Publicar en Vercel + Render + TiDB** (pasos a mano en los paneles).
 - **05e · Verificación a mano en producción** (checklist).
 
@@ -78,6 +78,18 @@ Como responsable de la demo, quiero que `POST /seed/bootstrap` esté cubierto po
 
 ## Plan
 - Un e2e con dos casos: con `SEED_BOOTSTRAP_ENABLED` distinto de `true` responde 403; con `true` responde 201 y crea los usuarios según las contraseñas configuradas.
+
+## Criterios de aceptación
+- [x] Dado `SEED_BOOTSTRAP_ENABLED` distinto de `true`, cuando alguien llama a `POST /seed/bootstrap`, entonces responde 403.
+- [x] Dado `SEED_BOOTSTRAP_ENABLED=true`, cuando alguien sin sesión llama a `POST /seed/bootstrap`, entonces responde 201 y crea los usuarios según las contraseñas configuradas.
+
+## Decisiones (2026-12-23)
+- El caso "sin la variable → 403" ya lo cubría `test/rutas-protegidas-por-defecto.e2e-spec.ts` (líneas 141 y 154); no se duplica. *(Al revisar la 05b se dijo que no había ningún e2e de esta ruta: era falso.)*
+- Tests aprobados (`test/seed-bootstrap.e2e-spec.ts`). Los dos nacen en verde, porque el código ya existía, y se comprueban con una mutación:
+  1. Con `SEED_BOOTSTRAP_ENABLED=true`, sin sesión, responde 201 y `admin@` y `recepcion@` entran con las contraseñas configuradas. Mutación: el bootstrap responde `{}` sin ejecutar el seed → el login de `admin@` da 401.
+  2. Con `SEED_BOOTSTRAP_ENABLED=TRUE`, responde 403 y no crea `admin@`. Mutación: comparar sin mayúsculas (`toLowerCase()`) → responde 201.
+- Cada caso parte sin personal y lo borra al terminar, como los otros e2e del seed (la base del e2e es compartida).
+- El e2e completo queda en verde (20 suites, 138 tests).
 
 ---
 
