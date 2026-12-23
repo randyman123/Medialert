@@ -219,9 +219,9 @@ Como usuario que consulta la agenda, quiero un error claro si el médico no es u
 Como responsable de la demo publicada, quiero que la app me avise al arrancar en Render si no configuré `TRUST_PROXY_SALTOS`, para no dejar a todos los usuarios compartiendo los mismos 5 intentos de login por minuto sin darme cuenta.
 
 ## Criterios de aceptación
-- [ ] Dado que existe `RENDER_EXTERNAL_URL` y falta `TRUST_PROXY_SALTOS`, cuando la app arranca, entonces deja un aviso en el log que nombra `TRUST_PROXY_SALTOS`.
-- [ ] Dado que no existe `RENDER_EXTERNAL_URL` (local, e2e), cuando la app arranca sin `TRUST_PROXY_SALTOS`, entonces no deja ese aviso.
-- [ ] Dado que existe `RENDER_EXTERNAL_URL` y `TRUST_PROXY_SALTOS` tiene un número válido, cuando la app arranca, entonces no deja ese aviso.
+- [x] Dado que existe `RENDER_EXTERNAL_URL` y falta `TRUST_PROXY_SALTOS`, cuando la app arranca, entonces deja un aviso en el log que nombra `TRUST_PROXY_SALTOS`.
+- [x] Dado que no existe `RENDER_EXTERNAL_URL` (local, e2e), cuando la app arranca sin `TRUST_PROXY_SALTOS`, entonces no deja ese aviso.
+- [x] Dado que existe `RENDER_EXTERNAL_URL` y `TRUST_PROXY_SALTOS` tiene un número válido, cuando la app arranca, entonces no deja ese aviso.
 
 ## Plan
 - En `obtenerSaltosDeProxy` (`src/configurar-app.ts`), si la variable falta y existe `RENDER_EXTERNAL_URL` (Render la define sola en cada servicio web), avisar con el mismo logger `Proxy`.
