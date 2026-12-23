@@ -69,4 +69,13 @@ describe('Aviso si falta TRUST_PROXY_SALTOS en Render (e2e)', () => {
 
     expect(avisosDeSaltos()).toEqual([]);
   });
+
+  it('con RENDER_EXTERNAL_URL y TRUST_PROXY_SALTOS=1, al arrancar no deja ese aviso', async () => {
+    await arrancarApp({
+      render: 'https://medialert-e2e.onrender.com',
+      saltos: '1',
+    });
+
+    expect(avisosDeSaltos()).toEqual([]);
+  });
 });
