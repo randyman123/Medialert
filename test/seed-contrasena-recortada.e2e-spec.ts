@@ -76,4 +76,29 @@ describe('Seed: espacios en la contraseña del personal (e2e)', () => {
     const conEspacios = await login('  admin-04h-secreta  ');
     expect(conEspacios.status).toBe(401);
   }, 60_000);
+
+  it('con SEED_ADMIN_CONTRASENA con solo espacios, no crea admin@ y la respuesta avisa que falta la variable', async () => {
+    await arrancarApp('   ');
+
+    const seed = await ejecutarSeed();
+    expect(seed.status).toBe(201);
+
+    const cuerpo = seed.body as {
+      avisos: string[];
+      usuarios: { admin: string | null };
+    };
+    expect(cuerpo.usuarios.admin).toBeNull();
+
+    const avisosDeAdmin = cuerpo.avisos.filter((aviso) =>
+      aviso.includes('SEED_ADMIN_CONTRASENA'),
+    );
+    expect(avisosDeAdmin).toHaveLength(1);
+    expect(avisosDeAdmin[0]).toContain('falta la variable');
+
+    const admin = await app
+      .get(DataSource)
+      .getRepository(Usuario)
+      .findOne({ where: { correo: 'admin@medialert.cl' } });
+    expect(admin).toBeNull();
+  }, 60_000);
 });
