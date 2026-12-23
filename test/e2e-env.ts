@@ -22,6 +22,7 @@ const variablesE2e: Record<string, string> = {
   DB_USER: 'medialert_user',
   DB_PASS: 'medialert_pass',
   DB_NAME: BASE_DATOS_TEST,
+  DB_SSL: 'false', // el MySQL de Docker no usa SSL, aunque el .env local diga otra cosa
 
   JWT_SECRETO: 'secreto-solo-para-e2e',
   JWT_EXPIRA: '1h',
