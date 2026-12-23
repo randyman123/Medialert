@@ -15,7 +15,7 @@ La historia original junta seis arreglos de zonas distintas. Se divide en seis h
 - **04e · Cabeceras de seguridad (helmet)** (🟢 bajo).
 - **04f · Validar `medicoId` en la agenda** (🟢 bajo).
 - **04g · Aviso si falta `TRUST_PROXY_SALTOS` en Render** (🟠 alto en producción; agregada el 2026-12-22, hallazgo 1 del code review).
-- **04h · La contraseña del personal se guarda tal cual** (🟢 bajo; agregada el 2026-12-22, hallazgo 8 del code review).
+- **04h · Aviso cuando el seed recorta la contraseña del personal** (🟢 bajo; agregada el 2026-12-22, hallazgo 8 del code review).
 
 Datos del código que cambian el plan:
 - El seed solo crea un usuario si no existe todavía.
@@ -248,16 +248,25 @@ Como responsable de la demo publicada, quiero que la app me avise al arrancar en
 ---
 
 ## Historia (04h)
-Como responsable de la demo, quiero que la contraseña del personal que configuro sea exactamente la que sirve para iniciar sesión, para no quedar fuera por unos espacios al principio o al final.
+Como responsable de la demo, quiero que el seed me avise cuando recorta espacios de la contraseña del personal que configuré, para saber con qué contraseña exacta voy a iniciar sesión.
 
 ## Criterios de aceptación
-- [ ] Dado `SEED_ADMIN_CONTRASENA` con espacios al principio o al final, cuando ejecuto el seed, entonces `admin@medialert.cl` entra con la contraseña exactamente como está configurada, espacios incluidos.
+- [ ] Dado `SEED_ADMIN_CONTRASENA` con espacios al principio y al final, cuando ejecuto el seed, entonces `admin@medialert.cl` entra con la contraseña recortada, la versión con espacios da 401 y la respuesta trae un aviso de que se recortaron los espacios.
 - [ ] Dado `SEED_ADMIN_CONTRASENA` con solo espacios, cuando ejecuto el seed, entonces no se crea `admin@medialert.cl` y la respuesta avisa que falta la variable, igual que hoy.
 
 ## Plan
-- En `crearPersonalSiHayContrasena` (`src/seed/seed.service.ts`), usar `trim()` solo para decidir si la variable falta, y guardar el hash de la contraseña tal cual.
+- En `crearPersonalSiHayContrasena` (`src/seed/seed.service.ts`), seguir recortando los espacios, y si el valor configurado cambió al recortarlo, agregar un aviso en `avisos`.
 - Vale igual para `SEED_RECEPCION_CONTRASENA`, porque las dos pasan por la misma función.
+- Documentar en el README que el seed recorta los espacios y lo avisa.
 - Un e2e con los dos casos.
+
+## Decisiones (2026-12-22)
+- Cambio respecto del plan original (guardar la contraseña tal cual): se siguen recortando los espacios, porque lo más probable es pegar un secreto en Render con un espacio o un salto de línea al final sin darse cuenta. El problema del code review (el seed decía que creó al admin sin explicar con qué contraseña) se resuelve con el aviso.
+- Texto del aviso: "Se recortaron espacios al principio o al final de SEED_ADMIN_CONTRASENA: admin@medialert.cl entra con la contraseña sin esos espacios." (con la variable y el correo de cada caso). Los tests revisan que el aviso nombre la variable y hable de espacios.
+- Solo se prueba `admin@`: `recepcion@` pasa por la misma función.
+- Tests aprobados (`test/seed-contrasena-recortada.e2e-spec.ts`):
+  1. Con `SEED_ADMIN_CONTRASENA` con espacios al principio y al final, `admin@` entra con la contraseña recortada, la versión con espacios da 401 y la respuesta del seed trae el aviso.
+  2. Con `SEED_ADMIN_CONTRASENA` con solo espacios, no crea `admin@` y la respuesta avisa que falta la variable.
 
 ## Fuera de alcance
 - Cambiar contraseñas de usuarios que ya existen (el seed solo crea lo que falta).
