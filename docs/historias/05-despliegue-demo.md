@@ -9,20 +9,20 @@
 Tiene más de 3 criterios, así que se divide en cinco partes. Primero las que llevan tests (código) y después las de los paneles:
 
 - **05a · Conexión a la base con SSL** (código + test unitario).
-- **05b · Mensaje del 429 en español** (código + e2e).
+- **05b · Mensaje del 429 en español** (✅ ya resuelta en la 04b; solo queda la verificación a mano en la 05e).
 - **05c · e2e de `POST /seed/bootstrap`** (solo test).
 - **05d · Publicar en Vercel + Render + TiDB** (pasos a mano en los paneles).
 - **05e · Verificación a mano en producción** (checklist).
 
 Datos del código que cambian el plan:
 - TypeORM no configura `ssl` (`src/app.module.ts`), y TiDB Cloud Starter lo exige.
-- El 429 del login llega como "ThrottlerException: Too Many Requests", en inglés. El frontend ya muestra el `message` del backend (`frontend/src/services/auth.service.ts`).
+- El 429 del login ya responde en español desde la 04b: "Demasiados intentos de inicio de sesión. Espera un minuto y vuelve a intentarlo." (`errorMessage` en `src/autenticacion/autenticacion.module.ts`), y lo revisa `test/login-limite-intentos.e2e-spec.ts`. El frontend muestra el `message` del backend (`frontend/src/services/auth.service.ts`). *(Corregido el 2026-12-23: al aprobar la historia se escribió que llegaba en inglés, sin revisar el código.)*
 - El seed crea los bloques demo desde mañana y por 14 días, contados desde el día en que corre (`DEMO_DAYS_AHEAD`). La agenda del frontend busca bloques de hoy a 7 días. Pasados los 14 días, la demo se queda sin horarios.
 - El seed y el pastillero usan la hora local del servidor (`setHours`). Render corre en UTC: sin `TZ`, el bloque de las 09:00 se vería a las 06:00 en Chile, y una dosis de las 00:30 a las 21:30.
 
 ## Backlog (para el tracker)
 - 05a. Como responsable de la demo, quiero que el backend se conecte a la base con SSL cuando lo pido, para poder usar TiDB Cloud Starter, que exige conexión cifrada.
-- 05b. Como usuario que se equivoca al iniciar sesión, quiero un mensaje claro en español cuando hago demasiados intentos, para saber que debo esperar un minuto.
+- 05b. Como usuario que se equivoca al iniciar sesión, quiero un mensaje claro en español cuando hago demasiados intentos, para saber que debo esperar un minuto. ✅ Ya resuelta en la 04b (commit `15bfdf8`); no va al tracker.
 - 05c. Como responsable de la demo, quiero que `POST /seed/bootstrap` esté cubierto por un test, para confiar en él antes de usarlo sobre la base vacía de TiDB.
 - 05d. Como responsable de la demo, quiero publicar frontend, backend y base en los planes gratis, para mostrar la demo con un link.
 - 05e. Como responsable de la demo, quiero verificar en producción los pendientes de la 04, para cerrar lo que en local no se puede probar.
@@ -66,6 +66,10 @@ Como usuario que se equivoca al iniciar sesión, quiero un mensaje claro en espa
 ## Plan
 - El 6.º login en un minuto responde 429 con un mensaje en español. El frontend ya lo muestra.
 - Un e2e que revisa el status y el mensaje. No se toca la lógica del límite (5 por minuto por IP).
+
+## Decisiones (2026-12-23)
+- ✅ **Ya estaba resuelta en la 04b** (commit `15bfdf8`, 2026-12-19): `ThrottlerModule.forRoot` define `errorMessage` en español, y `test/login-limite-intentos.e2e-spec.ts` ("tras 5 intentos en un minuto, el sexto responde 429 con un mensaje claro…") revisa el 429 y el mensaje exacto. Se cierra sin código ni tests nuevos: un test más duplicaría ese y nacería en verde.
+- Queda la verificación a mano en producción, en el checklist de la 05e: el mensaje del 429 se ve bien en la pantalla de login.
 
 ---
 
