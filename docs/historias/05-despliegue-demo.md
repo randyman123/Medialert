@@ -1,0 +1,110 @@
+# 05 · Desplegar la demo gratis (Vercel + Render + TiDB)
+
+> Estado: **aprobada** (2026-12-23). Orden 05a → 05b → 05c → PR a `main` → 05d → 05e.
+> Decisiones (2026-12-23): se sigue en la rama `fix/demo-segura`, y antes de la 05d se hace un PR a `main` con squash merge. El auto-deploy de `main` queda apagado hasta terminar la 05e. Los proyectos de Vercel y Render ya existen (del deploy viejo con Railway): se reutilizan y solo se cambian sus variables. La base es TiDB Cloud Starter, que parte vacía y exige SSL. Render corre con `TZ=America/Santiago`, puesto antes del bootstrap. Se aceptan las dos sugerencias: extraer la configuración de TypeORM a una función que se pueda probar, y una sección "Despliegue" en el README.
+> Contexto: los "Pendientes para la historia 05" de `docs/historias/04-seguridad-demo.md` (04b, 04d, 04e, 04g) y `docs/auditoria.md` (§5 riesgos del despliegue; pendiente del e2e de `POST /seed/bootstrap`; verificación sin Swagger).
+
+## División
+
+Tiene más de 3 criterios, así que se divide en cinco partes. Primero las que llevan tests (código) y después las de los paneles:
+
+- **05a · Conexión a la base con SSL** (código + test unitario).
+- **05b · Mensaje del 429 en español** (código + e2e).
+- **05c · e2e de `POST /seed/bootstrap`** (solo test).
+- **05d · Publicar en Vercel + Render + TiDB** (pasos a mano en los paneles).
+- **05e · Verificación a mano en producción** (checklist).
+
+Datos del código que cambian el plan:
+- TypeORM no configura `ssl` (`src/app.module.ts`), y TiDB Cloud Starter lo exige.
+- El 429 del login llega como "ThrottlerException: Too Many Requests", en inglés. El frontend ya muestra el `message` del backend (`frontend/src/services/auth.service.ts`).
+- El seed crea los bloques demo desde mañana y por 14 días, contados desde el día en que corre (`DEMO_DAYS_AHEAD`). La agenda del frontend busca bloques de hoy a 7 días. Pasados los 14 días, la demo se queda sin horarios.
+- El seed y el pastillero usan la hora local del servidor (`setHours`). Render corre en UTC: sin `TZ`, el bloque de las 09:00 se vería a las 06:00 en Chile, y una dosis de las 00:30 a las 21:30.
+
+## Backlog (para el tracker)
+- 05a. Como responsable de la demo, quiero que el backend se conecte a la base con SSL cuando lo pido, para poder usar TiDB Cloud Starter, que exige conexión cifrada.
+- 05b. Como usuario que se equivoca al iniciar sesión, quiero un mensaje claro en español cuando hago demasiados intentos, para saber que debo esperar un minuto.
+- 05c. Como responsable de la demo, quiero que `POST /seed/bootstrap` esté cubierto por un test, para confiar en él antes de usarlo sobre la base vacía de TiDB.
+- 05d. Como responsable de la demo, quiero publicar frontend, backend y base en los planes gratis, para mostrar la demo con un link.
+- 05e. Como responsable de la demo, quiero verificar en producción los pendientes de la 04, para cerrar lo que en local no se puede probar.
+- **06** (antes de compartir el link). Como responsable de la demo, quiero que la agenda demo se renueve sola, para que quien abra el link siempre vea horarios disponibles sin que yo tenga que repetir el seed.
+- **Bug del pastillero** (historia aparte, sin número todavía). Como paciente, quiero que el "próximo recordatorio" nunca muestre una hora que ya pasó, para confiar en el aviso. Lo que se vio (2026-12-23): un medicamento que parte a las 00:30, cada 1 hora y con aviso 55 minutos antes, muestra "próximo recordatorio 23:35 del día anterior". `calcularProximoRecordatorio` le resta los minutos a la próxima dosis sin revisar si esa hora ya pasó, y el cron solo mira 5 minutos hacia atrás, así que ese aviso nunca sale. Lo correcto sería mostrar el siguiente recordatorio futuro. Relacionado: hoy se permite avisar con más anticipación que la frecuencia (el DTO solo tiene `@Min(0)`).
+
+---
+
+## Historia (05a)
+Como responsable de la demo, quiero que el backend se conecte a la base con SSL cuando lo pido, para poder usar TiDB Cloud Starter, que exige conexión cifrada.
+
+## Criterios de aceptación
+- [ ] Dado `DB_SSL=true`, cuando el backend arma la conexión, entonces la conexión pide SSL y rechaza certificados no válidos.
+- [ ] Dado que `DB_SSL` no es `true` (local con Docker, e2e), cuando el backend arranca, entonces se conecta sin SSL, igual que hoy.
+
+## Plan
+- Sacar la configuración de TypeORM a una función pequeña que se pueda probar sin base de datos.
+- Si `DB_SSL=true`, agregar SSL con verificación de certificado (TLS 1.2 o más). Si no, nada cambia.
+- Documentar `DB_SSL` en `.env.example` (sin valores reales).
+- Un test unitario con los dos casos. El e2e actual confirma que en local todo sigue igual.
+
+## Fuera de alcance
+- Migraciones (sigue `synchronize: true`), backups de TiDB y el `src/.env.example` viejo.
+
+---
+
+## Historia (05b)
+Como usuario que se equivoca al iniciar sesión, quiero un mensaje claro en español cuando hago demasiados intentos, para saber que debo esperar un minuto.
+
+## Plan
+- El 6.º login en un minuto responde 429 con un mensaje en español. El frontend ya lo muestra.
+- Un e2e que revisa el status y el mensaje. No se toca la lógica del límite (5 por minuto por IP).
+
+---
+
+## Historia (05c)
+Como responsable de la demo, quiero que `POST /seed/bootstrap` esté cubierto por un test, para confiar en él antes de usarlo sobre la base vacía de TiDB.
+
+## Plan
+- Un e2e con dos casos: con `SEED_BOOTSTRAP_ENABLED` distinto de `true` responde 403; con `true` responde 201 y crea los usuarios según las contraseñas configuradas.
+
+---
+
+## Antes de la 05d: PR a `main`
+- [ ] **Primero**, apagar el auto-deploy en los dos paneles, porque los proyectos viejos despliegan `main` solos:
+  - Render → Settings → Auto-Deploy: **Off**.
+  - Vercel → Settings → Git → Ignored Build Step: "Don't build anything" (o el equivalente que ofrezca el panel).
+- [ ] PR de `fix/demo-segura` a `main` con squash merge (lo hace Randy).
+
+## Historia (05d)
+Como responsable de la demo, quiero publicar frontend, backend y base en los planes gratis, para mostrar la demo con un link.
+
+## Pasos en los paneles (los hace Randy)
+- **TiDB Cloud**: crear un cluster Starter en la misma región que Render, crear la base `medialert` y copiar host, puerto (4000), usuario y contraseña.
+- **Render (proyecto existente)**: revisar que siga en plan Free, con build `npm ci && npm run build` y start `npm run start:prod`.
+- **Render, variables**: cambiar `DB_*` por las de TiDB y agregar `DB_SSL=true`. Poner un `JWT_SECRETO` nuevo, `SEED_ADMIN_CONTRASENA`, `SEED_RECEPCION_CONTRASENA`, `CORS_ORIGINS` = URL de Vercel y **`TZ=America/Santiago`** (antes del bootstrap: TiDB parte vacía, así que no hay datos que se corran de hora). Borrar las variables que sobren del deploy viejo (Railway). Sin `SWAGGER_ENABLED`. `TRUST_PROXY_SALTOS` se deja para la 05e.
+- **Deploy manual** en Render (el auto-deploy está apagado).
+- **Bootstrap**: `SEED_BOOTSTRAP_ENABLED=true` → `POST /seed/bootstrap` → volver a `false` y redeploy.
+- **Vercel (proyecto existente)**: revisar que el root sea `frontend/`, cambiar `VITE_API_URL` por la URL de Render y desplegar a mano. Si cambia la URL de Render, hay que volver a desplegar.
+- **README**: agregar una sección "Despliegue" con estos pasos, para poder repetirlos.
+
+---
+
+## Historia (05e)
+Como responsable de la demo, quiero verificar en producción los pendientes de la 04, para cerrar lo que en local no se puede probar.
+
+## Checklist (a mano)
+- [ ] Logs de Render: `bcrypt` compiló en la instalación limpia; login y seed funcionan.
+- [ ] `/api` responde 404 (Swagger apagado).
+- [ ] M3: login, reservas y descarga de un archivo de Mis archivos con helmet (Vercel + Render).
+- [ ] El mensaje del 429 se ve bien en la pantalla de login.
+- [ ] `TRUST_PROXY_SALTOS`: probar con 1 y, desde dos redes (wifi y datos del celular), comprobar que una no bloquea a la otra. El aviso de la 04g desaparece del log.
+- [ ] `POST /seed/bootstrap` responde 403 después del bootstrap.
+- [ ] Hora de Chile: un bloque demo se ve a las 09:00, y una dosis de las 00:30 se ve a las 00:30.
+- [ ] **Antes de mostrar la demo**: `POST /seed/base` como ADMIN. Los horarios demo vencen a los 14 días del último seed. Hasta la historia 06, hay que repetirlo.
+- [ ] Al terminar: volver a encender el auto-deploy en Render y Vercel.
+
+---
+
+## Fuera de alcance de toda la 05
+- Archivos en el disco efímero de Render (se pierden en cada deploy) y S3 real: Fase 4 de la auditoría.
+- El cron del pastillero no corre mientras Render duerme. Cold starts de 30 a 50 s.
+- WhatsApp real (Twilio/Meta): hoy el proveedor `mock` solo escribe en el log.
+- Que la agenda demo se renueve sola (historia 06) y el bug del pastillero (historia aparte).
+- Bloqueo de cuenta, dominio propio y quitar los orígenes localhost de CORS.
