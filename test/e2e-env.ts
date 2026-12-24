@@ -16,6 +16,10 @@ export const BASE_DATOS_TEST = 'medialert_test';
 const variablesE2e: Record<string, string> = {
   NODE_ENV: 'test',
 
+  // Hora de Chile, como Render. Así los errores de zona horaria (base en UTC)
+  // se ven también en una máquina que ya esté en UTC.
+  TZ: 'America/Santiago',
+
   // MySQL de docker-compose, pero en una base separada
   DB_HOST: 'localhost',
   DB_PORT: '3307',
