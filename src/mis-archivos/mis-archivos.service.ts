@@ -49,7 +49,10 @@ export class MisArchivosService {
       const rutaRelativa = this.construirRutaRelativa(file.path);
 
       const archivo = this.archivosRepo.create({
-        nombreOriginal: file.originalname,
+        // multer (busboy) lee el nombre como latin1; el navegador lo manda en UTF-8.
+        nombreOriginal: Buffer.from(file.originalname, 'latin1').toString(
+          'utf8',
+        ),
         nombreInterno: file.filename,
         rutaRelativa,
         tipoMime: file.mimetype,
