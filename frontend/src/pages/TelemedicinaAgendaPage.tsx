@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { DashboardLayout } from '../layouts/DashboardLayout'
+import { useAuth } from '../hooks/useAuth'
 import type { BloqueDisponible } from '../services/medicos.service'
 import { telemedicinaService } from '../services/telemedicina.service'
 import type { Reserva } from '../services/reservas.service'
@@ -44,6 +45,9 @@ function getBlockStatusClass(status: BloqueDisponible['estado']) {
 }
 
 export function TelemedicinaAgendaPage() {
+  const { role } = useAuth()
+  // Como en la agenda presencial: solo el paciente reserva (el backend responde 403 al resto).
+  const isInstitutionalView = role === 'RECEPCION' || role === 'ADMIN'
   const { medicoId } = useParams()
   const [searchParams] = useSearchParams()
   const medicoNombre = searchParams.get('medicoNombre') ?? ''
@@ -258,12 +262,21 @@ export function TelemedicinaAgendaPage() {
                   ))}
                 </div>
 
-                {bloques.length > 0 ? (
+                {!isInstitutionalView && bloques.length > 0 ? (
                   <section className="panel">
                     <h4 className="panel-title">Reservar atención remota</h4>
                     <label className="form-label">
                       Motivo
-                      <input type="text" value={motivo} onChange={(event) => setMotivo(event.target.value)} placeholder="Ej: control de seguimiento" className="field" />
+                      <input
+                        type="text"
+                        value={motivo}
+                        onChange={(event) => {
+                          setMotivo(event.target.value)
+                          setSubmitError('')
+                        }}
+                        placeholder="Ej: control de seguimiento"
+                        className="field"
+                      />
                     </label>
                     <label className="form-label">
                       Observaciones

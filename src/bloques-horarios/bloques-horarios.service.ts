@@ -76,11 +76,15 @@ export class BloquesHorariosService {
     }
 
     if (filtros.desde) {
-      query.andWhere('bloque.inicio >= :desde', { desde: filtros.desde });
+      query.andWhere('bloque.inicio >= :desde', {
+        desde: new Date(filtros.desde),
+      });
     }
 
     if (filtros.hasta) {
-      query.andWhere('bloque.fin <= :hasta', { hasta: filtros.hasta });
+      query.andWhere('bloque.fin <= :hasta', {
+        hasta: new Date(filtros.hasta),
+      });
     }
 
     const [datos, total] = await query.getManyAndCount();
