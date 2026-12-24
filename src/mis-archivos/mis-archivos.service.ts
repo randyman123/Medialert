@@ -37,7 +37,11 @@ export class MisArchivosService {
     private readonly usuariosRepo: Repository<Usuario>,
   ) {}
 
-  async subir(dto: SubirMiArchivoDto, file: ArchivoSubido, usuario: JwtUsuario) {
+  async subir(
+    dto: SubirMiArchivoDto,
+    file: ArchivoSubido,
+    usuario: JwtUsuario,
+  ) {
     if (!file) {
       throw new BadRequestException('Debe adjuntar un archivo');
     }
