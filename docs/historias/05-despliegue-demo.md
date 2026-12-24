@@ -14,7 +14,7 @@ Tiene más de 3 criterios, así que se divide en cinco partes. Primero las que l
 - **05d · Publicar en Vercel + Render + TiDB** (pasos a mano en los paneles).
 - **05e · Verificación a mano en producción** (checklist).
 - **05f · Fechas guardadas en UTC** (código + tests; agregada el 2026-12-23 al probar la demo publicada; ✅ terminada el 2026-12-23, falta la verificación a mano en producción).
-- **05g · Nombres de archivo con tildes** (código + e2e; agregada el 2026-12-23).
+- **05g · Nombres de archivo con tildes** (código + e2e; agregada el 2026-12-23; ✅ terminada el 2026-12-23, falta la verificación a mano en producción).
 - **05h · Recepción y admin no ven el formulario de reserva de telemedicina** (frontend + e2e del 403; agregada el 2026-12-23).
 
 Datos del código que cambian el plan:
@@ -168,6 +168,20 @@ Lo que se vio (2026-12-23): el nombre de una captura de pantalla de macOS muestr
 Causa: multer 2.0.2 usa busboy, que lee el nombre del archivo como latin1, y multer no deja cambiarlo. El espacio angosto (U+202F, que macOS pone antes de "a. m."/"p. m." en las capturas) son 3 bytes en UTF-8, y leídos como latin1 se vuelven "â€¯". Lo mismo pasa con las tildes ("médico" → "mÃ©dico"), y el nombre también sale mal al descargar.
 
 Plan propuesto: al recibir el archivo, convertir el nombre con `Buffer.from(originalname, 'latin1').toString('utf8')`, con un e2e que suba un nombre con tildes y U+202F. Los archivos ya subidos con el nombre roto no se corrigen: se borran y se vuelven a subir.
+
+## Criterios de aceptación
+- [x] Dado un archivo con tildes y U+202F en el nombre, cuando el paciente lo sube, entonces la lista muestra el nombre tal cual.
+- [x] Dado ese archivo, cuando se descarga, entonces `Content-Disposition` trae el nombre correcto (el frontend lo decodifica).
+
+## Decisiones (2026-12-23)
+- La conversión va en `MisArchivosService.subir` (`src/mis-archivos/mis-archivos.service.ts`), al guardar `nombreOriginal`. La descarga no se tocó: ya usaba `nombreOriginal`.
+- Supone que el cliente manda el nombre en UTF-8 dentro de `filename="…"`, como hacen los navegadores. Un cliente que use `filename*=` (RFC 5987) llegaría bien decodificado y la conversión lo estropearía; hoy no hay ninguno.
+- Tests aprobados (`test/archivos-nombre-utf8.e2e-spec.ts`). Los dos nacen en rojo, con el mismo "mÃ©dico" de producción, así que no hace falta mutación:
+  1. Al subir `informe médico 9.42 p. m..pdf` (con U+202F), `GET /mis-archivos/mis` muestra el nombre tal cual.
+  2. Al descargarlo, `Content-Disposition` trae `informe%20m%C3%A9dico%209.42%E2%80%AFp.%20m..pdf`.
+- e2e completo en verde (22 suites, 143 tests). Unitarios: solo fallan los 18 de los stubs de `nest g`.
+- Encontrado de paso: `mis-archivos.service.ts:40` ya tenía un error de formato de Prettier (la firma de `subir` en una línea). No se mezcla con este cambio; queda para un commit de estilo aparte.
+- Verificación a mano, después de desplegar: M1, subir en Vercel una captura de pantalla de macOS y un archivo con tildes; el nombre se ve bien en la lista y al descargar.
 
 ---
 
