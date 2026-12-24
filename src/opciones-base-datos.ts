@@ -14,6 +14,9 @@ export function crearOpcionesBaseDatos(
     autoLoadEntities: true,
     synchronize: true, // por ahora TRUE para avanzar rápido
     dropSchema: false,
+    // Todo en UTC: los DEFAULT CURRENT_TIMESTAMP de la base (UTC en TiDB y en
+    // Docker) y las fechas que escribe el backend quedan en la misma zona.
+    timezone: 'Z',
     ...(cfg.get<string>('DB_SSL') === 'true' && {
       ssl: { minVersion: 'TLSv1.2', rejectUnauthorized: true },
     }),

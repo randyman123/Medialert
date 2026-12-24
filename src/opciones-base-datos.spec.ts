@@ -25,7 +25,16 @@ describe('crearOpcionesBaseDatos', () => {
       autoLoadEntities: true,
       synchronize: true,
       dropSchema: false,
+      timezone: 'Z',
     });
+  });
+
+  it("la conexión usa UTC (timezone 'Z')", () => {
+    const config = new ConfigService(VARIABLES_BASE);
+
+    const opciones = crearOpcionesBaseDatos(config);
+
+    expect(opciones).toMatchObject({ timezone: 'Z' });
   });
 
   it('con DB_SSL=true, pide SSL y rechaza certificados no válidos', () => {
