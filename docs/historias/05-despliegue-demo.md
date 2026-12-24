@@ -13,7 +13,7 @@ Tiene más de 3 criterios, así que se divide en cinco partes. Primero las que l
 - **05c · e2e de `POST /seed/bootstrap`** (solo test; ✅ terminada el 2026-12-23).
 - **05d · Publicar en Vercel + Render + TiDB** (pasos a mano en los paneles).
 - **05e · Verificación a mano en producción** (checklist).
-- **05f · Fechas guardadas en UTC** (código + tests; agregada el 2026-12-23 al probar la demo publicada).
+- **05f · Fechas guardadas en UTC** (código + tests; agregada el 2026-12-23 al probar la demo publicada; ✅ terminada el 2026-12-23, falta la verificación a mano en producción).
 - **05g · Nombres de archivo con tildes** (código + e2e; agregada el 2026-12-23).
 - **05h · Recepción y admin no ven el formulario de reserva de telemedicina** (frontend + e2e del 403; agregada el 2026-12-23).
 
@@ -138,6 +138,24 @@ Causa: las columnas `@CreateDateColumn`/`@UpdateDateColumn` tienen `DEFAULT CURR
 Afecta: `mis_archivos.fecha_subida`, `reservas.creado_en`, `registro_auditoria.creado_en`, `usuarios`/`pacientes`/`centros_medicos.creado_en`, `pastillero.creado_en`/`actualizado_en` y `recordatorios_medicamento.generado_en` (3 horas de más en verano, 4 en invierno). No afecta a `bloques.inicio`/`fin`, ni a las fechas de dosis y recordatorio, ni a `fecha_inicio`/`hora_inicio` del pastillero.
 
 Plan propuesto: guardar todo en UTC con `timezone: 'Z'` en `crearOpcionesBaseDatos`; `TZ=America/Santiago` sigue sirviendo para los cálculos. Los datos que ya están en TiDB se recrean (son de prueba).
+
+## Criterios de aceptación
+- [x] Dado un archivo recién subido, cuando el paciente ve sus archivos, entonces la fecha de subida es la de ahora (no 3 horas después).
+- [x] Dado un bloque creado a una hora de Chile, cuando se lista o se agrupa por día, entonces se ve con la misma hora y el mismo día que hoy.
+
+## Decisiones (2026-12-23)
+- `crearOpcionesBaseDatos` agrega `timezone: 'Z'`: TypeORM escribe y lee todas las fechas en UTC, igual que los `DEFAULT CURRENT_TIMESTAMP` de la base. Se actualizó lo que espera el test unitario "sin DB_SSL, arma la conexión como hoy y sin ssl" (aprobado por Randy: "como hoy" ahora incluye UTC).
+- `test/e2e-env.ts` fija `TZ: 'America/Santiago'`, como Render, para que el error se vea aunque la máquina esté en UTC.
+- Al revisar el plan aparecieron dos consultas que el cambio rompía (solo de la API; el frontend no las usa). Se incluyeron, con un test de caracterización cada una:
+  - `GET /bloques-horarios`: `desde` y `hasta` llegaban como texto directo a la consulta; ahora se convierten a `Date` (hora de Chile) antes de consultar.
+  - `GET /especialidades/:id/fechas-disponibles`: agrupaba con `DATE(bloque.inicio)` en la base (UTC); ahora calcula el día en el backend con la hora de Chile. La respuesta mantiene el mismo formato (el día a medianoche de Chile).
+- Tests (`test/fechas-utc.e2e-spec.ts` y `src/opciones-base-datos.spec.ts`), en este orden:
+  1. `GET /bloques-horarios` con `hasta` = el fin de un bloque creado a las 09:00 de Chile incluye ese bloque. Caracterización: nace en verde; mutación `fin < hasta` lo hace fallar. Con `timezone: 'Z'` pasó a rojo y lo arregló la conversión a `Date`.
+  2. `GET /especialidades/:id/fechas-disponibles` muestra el día correcto para un bloque a las 22:00 de Chile. Caracterización: nace en verde; mutación `DATE(DATE_ADD(inicio, INTERVAL 3 HOUR))` lo hace fallar. Con `timezone: 'Z'` pasó a rojo (mostraba el día 21) y lo arregló el cálculo en el backend.
+  3. Al subir un archivo, `GET /mis-archivos/mis` muestra una fecha de subida igual a la de ahora (±2 minutos). Rojo con 180 minutos de diferencia; verde con `timezone: 'Z'`.
+  4. Unitario: la conexión usa UTC (`timezone 'Z'`).
+- e2e completo en verde (21 suites, 141 tests). Unitarios: solo fallan los 18 tests de los stubs de `nest g` de siempre.
+- Verificación a mano, después de recrear TiDB y desplegar: M1, subir un archivo en Vercel y ver la hora de ahora; M2, "Mis reservas" y la auditoría muestran la hora real; M3, los bloques demo se siguen viendo a las 09:00.
 
 ---
 
