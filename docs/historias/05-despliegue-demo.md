@@ -117,16 +117,19 @@ Como responsable de la demo, quiero publicar frontend, backend y base en los pla
 Como responsable de la demo, quiero verificar en producción los pendientes de la 04, para cerrar lo que en local no se puede probar.
 
 ## Checklist (a mano)
-- [ ] 05a-M1: el backend en Render se conecta a TiDB con `DB_SSL=true` (log sin errores de conexión).
-- [ ] Logs de Render: `bcrypt` compiló en la instalación limpia; login y seed funcionan.
-- [ ] `/api` responde 404 (Swagger apagado).
+- [x] 05a-M1: el backend en Render se conecta a TiDB con `DB_SSL=true` (log sin errores de conexión). *(2026-12-23: el backend creó las tablas en TiDB. El primer intento falló con "insecure transport" porque las variables nuevas aún no estaban guardadas; al guardarlas, conectó.)*
+- [x] Logs de Render: `bcrypt` compiló en la instalación limpia; login y seed funcionan. *(2026-12-23: deploy de `b520a57` con "Clear build cache", sin errores de bcrypt; el login de admin@ y de paciente@ responde 201.)*
+- [x] `/api` responde 404 (Swagger apagado). *(2026-12-23: "Not Found".)*
 - [ ] M3: login, reservas y descarga de un archivo de Mis archivos con helmet (Vercel + Render).
 - [ ] El mensaje del 429 se ve bien en la pantalla de login.
 - [ ] `TRUST_PROXY_SALTOS`: probar con 1 y, desde dos redes (wifi y datos del celular), comprobar que una no bloquea a la otra. El aviso de la 04g desaparece del log.
-- [ ] `POST /seed/bootstrap` responde 403 después del bootstrap.
-- [ ] Hora de Chile: un bloque demo se ve a las 09:00, y una dosis de las 00:30 se ve a las 00:30.
+- [x] `POST /seed/bootstrap` responde 403 después del bootstrap. *(2026-12-23: el bootstrap respondió 201 sin avisos (3 usuarios, 1008 bloques, 4 reservas demo); con `SEED_BOOTSTRAP_ENABLED=false` responde 403.)*
+- [ ] Hora de Chile: un bloque demo se ve a las 09:00, y una dosis de las 00:30 se ve a las 00:30. *(En parte, 2026-12-23: el log de Render muestra la hora de Chile, y en TiDB los bloques van de 2026-12-24 09:00 a 2027-01-06 16:30. Falta verlo en el navegador y probar la dosis.)*
 - [ ] **Antes de mostrar la demo**: `POST /seed/base` como ADMIN. Los horarios demo vencen a los 14 días del último seed. Hasta la historia 06, hay que repetirlo.
+- [ ] Cerrar la red de TiDB: hoy hay una regla `Allow_all` (0.0.0.0/0). Reemplazarla por los rangos de IP de salida de Render en Oregon (Render → servicio → Connect → Outbound) y comprobar que el backend sigue conectado.
 - [ ] Al terminar: volver a encender el auto-deploy en Render y Vercel.
+
+Anotado para una historia futura (2026-12-23): revisar las 47 vulnerabilidades que reporta `npm audit` en el build de Render.
 
 ---
 
