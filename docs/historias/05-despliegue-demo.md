@@ -15,7 +15,7 @@ Tiene más de 3 criterios, así que se divide en cinco partes. Primero las que l
 - **05e · Verificación a mano en producción** (checklist).
 - **05f · Fechas guardadas en UTC** (código + tests; agregada el 2026-12-23 al probar la demo publicada; ✅ terminada el 2026-12-23, falta la verificación a mano en producción).
 - **05g · Nombres de archivo con tildes** (código + e2e; agregada el 2026-12-23; ✅ terminada el 2026-12-23, falta la verificación a mano en producción).
-- **05h · Recepción y admin no ven el formulario de reserva de telemedicina** (frontend + e2e del 403; agregada el 2026-12-23).
+- **05h · Recepción y admin no ven el formulario de reserva de telemedicina** (frontend + e2e del 403; agregada el 2026-12-23; ✅ terminada el 2026-12-23, falta la verificación a mano en producción).
 
 Datos del código que cambian el plan:
 - TypeORM no configura `ssl` (`src/app.module.ts`), y TiDB Cloud Starter lo exige.
@@ -33,6 +33,7 @@ Datos del código que cambian el plan:
 - 05g. Como paciente, quiero que mis archivos conserven su nombre aunque tenga tildes o caracteres especiales, para reconocerlos en la lista y al descargarlos.
 - 05h. Como recepción o admin, quiero no ver un formulario de reserva de telemedicina que no puedo usar, para no recibir errores confusos.
 - **Recepción reserva telemedicina por un paciente** (opción B de la 05h; historia aparte, sin número). Como recepción, quiero reservar una atención de telemedicina a nombre de un paciente, para atender a quien llama por teléfono. Necesita elegir el paciente, un DTO nuevo y revisar permisos.
+- **Roles: qué puede hacer cada rol** (historia aparte, sin número; anotada el 2026-12-23, tras la 05h). Como responsable de la clínica, quiero definir qué puede hacer cada rol (paciente, recepción, admin, médico) en reservas, telemedicina y archivos, para que la API y las pantallas digan lo mismo. Incluye decidir la opción B de arriba.
 - **Tests de frontend con Vitest** (historia aparte, sin número). Como desarrollador, quiero tests de frontend (Vitest + Testing Library), para cubrir con TDD comportamientos de pantalla como el de la 05h. Hay que aprobar la instalación de las dependencias.
 - **Refactor: una función común para "el día"** (historia aparte, sin número; anotado el 2026-12-23, tras la 05f). Como desarrollador, quiero una sola función que arme el inicio y el fin de un día con la hora de Chile, para no repetir la misma lógica. Hoy está en 4 lugares: `agenda.service.ts`, `medicos.service.ts`, `especialidades.service.ts` (por día y fechas disponibles) y `seed.service.ts`. Es un refactor con los e2e en verde, sin cambiar comportamiento.
 - **06** (antes de compartir el link). Como responsable de la demo, quiero que la agenda demo se renueve sola, para que quien abra el link siempre vea horarios disponibles sin que yo tenga que repetir el seed.
@@ -200,6 +201,20 @@ Plan (opción A, decidida el 2026-12-23):
 
 ## Fuera de alcance
 - Opción B: que recepción reserve por un paciente (historia aparte en el backlog).
+- Qué puede hacer cada rol: se define en la historia de roles del backlog.
+
+## Criterios de aceptación
+- [x] Dado un usuario de recepción o admin, cuando abre la agenda de telemedicina, entonces ve los horarios pero no el formulario de reserva (como en la agenda presencial). *(Verificación a mano.)*
+- [x] Dado un error en el formulario, cuando el paciente escribe en el motivo, entonces el error se borra. *(Verificación a mano.)*
+- [x] Dado un token de recepción, cuando llama a `POST /telemedicina/reservar` con un motivo válido, entonces recibe 403 y no se crea la reserva. *(e2e.)*
+
+## Decisiones (2026-12-23)
+- La prueba de Randy (2026-12-23): escribiendo primero el motivo, recepción tampoco puede reservar (no anotó el mensaje). Coincide con el 403 del backend.
+- Versión mínima (opción A). En `TelemedicinaAgendaPage.tsx`: `isInstitutionalView` (recepción o admin) esconde el formulario, igual que `AgendaPage`, y el `onChange` del motivo borra el error.
+- e2e `test/telemedicina-reservar-roles.e2e-spec.ts`: "como RECEPCION, reservar telemedicina con un motivo válido responde 403 y no crea la reserva". Nace en verde, porque el backend ya lo cumplía. Hay **dos capas** que responden 403: `@Roles(PACIENTE)` en el controlador y `buscarPacienteAutenticado` en `reservas.service.ts`. Abrir solo una no hace fallar el test (la otra sigue respondiendo 403). Abriendo las dos, falla (404 en vez de 403). El test deja fijo el comportamiento, no qué capa lo da.
+- Sin Vitest: la parte de pantalla es verificación a mano.
+- e2e completo en verde (23 suites, 144 tests). Frontend: `tsc -b`, eslint y `vite build` sin errores.
+- Verificación a mano, después de desplegar: M1, como recepción y como admin, la agenda de telemedicina muestra los horarios sin el formulario; M2, como paciente, provocar el error "El motivo debe tener al menos 3 caracteres" y comprobar que se borra al escribir; M3, como paciente, reservar telemedicina sigue funcionando.
 
 ---
 
