@@ -94,4 +94,36 @@ describe('Fechas guardadas en UTC (e2e)', () => {
     expect(dias).toContain('2030-01-20');
     expect(dias).not.toContain('2030-01-21');
   });
+
+  it('al subir un archivo, GET /mis-archivos/mis muestra una fecha de subida igual a la de ahora (±2 minutos)', async () => {
+    const registro = await request(app.getHttpServer())
+      .post('/autenticacion/registrar')
+      .send({
+        nombreCompleto: 'Paciente Fechas 05f',
+        correo: 'fechas-05f@medialert.cl',
+        contrasena: 'correcta-05f',
+      });
+    expect(registro.status).toBe(201);
+    const token = (registro.body as { accessToken: string }).accessToken;
+
+    const subida = await request(app.getHttpServer())
+      .post('/mis-archivos')
+      .set('Authorization', `Bearer ${token}`)
+      .field('categoria', 'EXAMEN')
+      .attach('archivo', Buffer.from('%PDF-1.4 prueba 05f'), {
+        filename: 'examen-05f.pdf',
+        contentType: 'application/pdf',
+      });
+    expect(subida.status).toBe(201);
+
+    const lista = await request(app.getHttpServer())
+      .get('/mis-archivos/mis')
+      .set('Authorization', `Bearer ${token}`);
+    expect(lista.status).toBe(200);
+
+    const [archivo] = lista.body as { fechaSubida: string }[];
+    const diferenciaMinutos =
+      Math.abs(new Date(archivo.fechaSubida).getTime() - Date.now()) / 60_000;
+    expect(diferenciaMinutos).toBeLessThanOrEqual(2);
+  });
 });
