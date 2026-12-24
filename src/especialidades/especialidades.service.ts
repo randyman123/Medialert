@@ -110,21 +110,31 @@ export class EspecialidadesService {
       throw new NotFoundException('Especialidad no encontrada');
     }
 
-    const fechas = await this.bloquesRepo
+    const bloques = await this.bloquesRepo
       .createQueryBuilder('bloque')
-      .select('DATE(bloque.inicio)', 'fecha')
+      .select(['bloque.id', 'bloque.inicio'])
       .leftJoin('bloque.medico', 'medico')
       .leftJoin('medico.especialidades', 'especialidad')
       .where('especialidad.id = :especialidadId', { especialidadId })
       .andWhere('bloque.estado = :estado', { estado: 'DISPONIBLE' })
-      .groupBy('DATE(bloque.inicio)')
-      .orderBy('DATE(bloque.inicio)', 'ASC')
-      .getRawMany();
+      .orderBy('bloque.inicio', 'ASC')
+      .getMany();
+
+    // El día se calcula aquí, con la hora del servidor (TZ=America/Santiago),
+    // y no con DATE() en la base, que trabaja en UTC.
+    const dias = new Set(
+      bloques.map(({ inicio }) =>
+        new Date(
+          inicio.getFullYear(),
+          inicio.getMonth(),
+          inicio.getDate(),
+        ).getTime(),
+      ),
+    );
 
     return {
       especialidad: especialidad.nombre,
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-member-access
-      fechas: fechas.map((f) => f.fecha),
+      fechas: [...dias].map((dia) => new Date(dia)),
     };
   }
 }
