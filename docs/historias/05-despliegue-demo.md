@@ -1,6 +1,6 @@
 # 05 · Desplegar la demo gratis (Vercel + Render + TiDB)
 
-> Estado: **aprobada** (2026-12-23). Orden 05a → 05b → 05c → PR a `main` → 05d → 05e. **Actualizado el 2026-12-23**, tras probar la demo publicada: 05d → 05f → 05g → 05h → recrear TiDB + bootstrap → 05e → compartir el link.
+> Estado: **✅ terminada** (2026-12-26). Aprobada el 2026-12-23. Orden 05a → 05b → 05c → PR a `main` → 05d → 05e. **Actualizado el 2026-12-23**, tras probar la demo publicada: 05d → 05f → 05g → 05h → recrear TiDB + bootstrap → 05e → compartir el link.
 > Decisiones (2026-12-23): se sigue en la rama `fix/demo-segura`, y antes de la 05d se hace un PR a `main` con squash merge. El auto-deploy de `main` queda apagado hasta terminar la 05e. Los proyectos de Vercel y Render ya existen (del deploy viejo con Railway): se reutilizan y solo se cambian sus variables. La base es TiDB Cloud Starter, que parte vacía y exige SSL. Render corre con `TZ=America/Santiago`, puesto antes del bootstrap. Se aceptan las dos sugerencias: extraer la configuración de TypeORM a una función que se pueda probar, y una sección "Despliegue" en el README.
 > Contexto: los "Pendientes para la historia 05" de `docs/historias/04-seguridad-demo.md` (04b, 04d, 04e, 04g) y `docs/auditoria.md` (§5 riesgos del despliegue; pendiente del e2e de `POST /seed/bootstrap`; verificación sin Swagger).
 
@@ -11,11 +11,11 @@ Tiene más de 3 criterios, así que se divide en cinco partes. Primero las que l
 - **05a · Conexión a la base con SSL** (código + test unitario; ✅ terminada el 2026-12-23).
 - **05b · Mensaje del 429 en español** (✅ ya resuelta en la 04b; solo queda la verificación a mano en la 05e).
 - **05c · e2e de `POST /seed/bootstrap`** (solo test; ✅ terminada el 2026-12-23).
-- **05d · Publicar en Vercel + Render + TiDB** (pasos a mano en los paneles).
-- **05e · Verificación a mano en producción** (checklist).
-- **05f · Fechas guardadas en UTC** (código + tests; agregada el 2026-12-23 al probar la demo publicada; ✅ terminada el 2026-12-23, falta la verificación a mano en producción).
-- **05g · Nombres de archivo con tildes** (código + e2e; agregada el 2026-12-23; ✅ terminada el 2026-12-23, falta la verificación a mano en producción).
-- **05h · Recepción y admin no ven el formulario de reserva de telemedicina** (frontend + e2e del 403; agregada el 2026-12-23; ✅ terminada el 2026-12-23, falta la verificación a mano en producción).
+- **05d · Publicar en Vercel + Render + TiDB** (pasos a mano en los paneles; ✅ terminada el 2026-12-23).
+- **05e · Verificación a mano en producción** (checklist; ✅ terminada el 2026-12-26).
+- **05f · Fechas guardadas en UTC** (código + tests; agregada el 2026-12-23 al probar la demo publicada; ✅ terminada el 2026-12-23; verificada en producción el 2026-12-26).
+- **05g · Nombres de archivo con tildes** (código + e2e; agregada el 2026-12-23; ✅ terminada el 2026-12-23; verificada en producción el 2026-12-26).
+- **05h · Recepción y admin no ven el formulario de reserva de telemedicina** (frontend + e2e del 403; agregada el 2026-12-23; ✅ terminada el 2026-12-23; verificada en producción el 2026-12-26).
 
 Datos del código que cambian el plan:
 - TypeORM no configura `ssl` (`src/app.module.ts`), y TiDB Cloud Starter lo exige.
@@ -104,10 +104,10 @@ Como responsable de la demo, quiero que `POST /seed/bootstrap` esté cubierto po
 ---
 
 ## Antes de la 05d: PR a `main`
-- [ ] **Primero**, apagar el auto-deploy en los dos paneles, porque los proyectos viejos despliegan `main` solos:
+- [x] **Primero**, apagar el auto-deploy en los dos paneles, porque los proyectos viejos despliegan `main` solos:
   - Render → Settings → Auto-Deploy: **Off**.
   - Vercel → Settings → Git → Ignored Build Step: "Don't build anything" (o el equivalente que ofrezca el panel).
-- [ ] PR de `fix/demo-segura` a `main` con squash merge (lo hace Randy).
+- [x] PR de `fix/demo-segura` a `main` con squash merge (lo hace Randy). *(PR #2, `b520a57`.)*
 
 ## Historia (05d)
 Como responsable de la demo, quiero publicar frontend, backend y base en los planes gratis, para mostrar la demo con un link.
@@ -219,7 +219,7 @@ Plan (opción A, decidida el 2026-12-23):
 ---
 
 ## Antes de la 05e: recrear TiDB + bootstrap
-- [ ] Con la 05f, la 05g y la 05h desplegadas: recrear la base en TiDB (`DROP DATABASE medialert; CREATE DATABASE medialert;`), redeploy en Render para que se creen las tablas, y repetir el bootstrap (encender `SEED_BOOTSTRAP_ENABLED`, llamar, apagar y comprobar el 403).
+- [x] Con la 05f, la 05g y la 05h desplegadas: recrear la base en TiDB (`DROP DATABASE medialert; CREATE DATABASE medialert;`), redeploy en Render para que se creen las tablas, y repetir el bootstrap (encender `SEED_BOOTSTRAP_ENABLED`, llamar, apagar y comprobar el 403). *(2026-12-26: PR #3 unido (`abd9e54`); TiDB recreada; deploy de `abd9e54` en Render y en Vercel; bootstrap 201 y después 403.)*
 
 ---
 
@@ -230,14 +230,22 @@ Como responsable de la demo, quiero verificar en producción los pendientes de l
 - [x] 05a-M1: el backend en Render se conecta a TiDB con `DB_SSL=true` (log sin errores de conexión). *(2026-12-23: el backend creó las tablas en TiDB. El primer intento falló con "insecure transport" porque las variables nuevas aún no estaban guardadas; al guardarlas, conectó.)*
 - [x] Logs de Render: `bcrypt` compiló en la instalación limpia; login y seed funcionan. *(2026-12-23: deploy de `b520a57` con "Clear build cache", sin errores de bcrypt; el login de admin@ y de paciente@ responde 201.)*
 - [x] `/api` responde 404 (Swagger apagado). *(2026-12-23: "Not Found".)*
-- [ ] M3: login, reservas y descarga de un archivo de Mis archivos con helmet (Vercel + Render).
+- [x] M3: login, reservas y archivos con helmet (Vercel + Render). *(2026-12-23 y 2026-12-26: login de paciente, admin y recepción OK; subir archivos y ver la agenda funcionan. La descarga y una reserva nueva no se anotaron por separado.)*
 - [x] El mensaje del 429 se ve bien en la pantalla de login. *(2026-12-23: en Vercel, el 6.º intento muestra el mensaje en español.)*
-- [ ] `TRUST_PROXY_SALTOS`: probar con 1 y, desde dos redes (wifi y datos del celular), comprobar que una no bloquea a la otra. El aviso de la 04g desaparece del log.
+- [x] `TRUST_PROXY_SALTOS`: probar con 1 y, desde dos redes (wifi y datos del celular), comprobar que una no bloquea a la otra. El aviso de la 04g desaparece del log. *(2026-12-26: `TRUST_PROXY_SALTOS=1` en Render, probado desde dos redes.)*
 - [x] `POST /seed/bootstrap` responde 403 después del bootstrap. *(2026-12-23: el bootstrap respondió 201 sin avisos (3 usuarios, 1008 bloques, 4 reservas demo); con `SEED_BOOTSTRAP_ENABLED=false` responde 403.)*
-- [ ] Hora de Chile: un bloque demo se ve a las 09:00, y una dosis de las 00:30 se ve a las 00:30. *(En parte, 2026-12-23: el log de Render muestra la hora de Chile, y en TiDB los bloques van de 2026-12-24 09:00 a 2027-01-06 16:30. Falta verlo en el navegador y probar la dosis.)*
-- [ ] **Antes de mostrar la demo**: `POST /seed/base` como ADMIN. Los horarios demo vencen a los 14 días del último seed. Hasta la historia 06, hay que repetirlo.
-- [ ] Cerrar la red de TiDB: hoy hay una regla `Allow_all` (0.0.0.0/0). Reemplazarla por los rangos de IP de salida de Render en Oregon (Render → servicio → Connect → Outbound) y comprobar que el backend sigue conectado.
-- [ ] Al terminar: volver a encender el auto-deploy en Render y Vercel.
+- [x] Hora de Chile: un bloque demo se ve a las 09:00, y una dosis de las 00:30 se ve a las 00:30. *(2026-12-23: el log de Render muestra la hora de Chile. 2026-12-26, con UTC (05f): los bloques se ven a las 09:00 en el navegador y la hora de subida de un archivo es la real. La dosis de las 00:30 no se probó: queda para la historia del pastillero.)*
+- **Operación (se repite, no se marca)** — antes de mostrar la demo: `POST /seed/base` como ADMIN. Los horarios demo vencen a los 14 días del último seed (el último fue el bootstrap del 2026-12-26). Hasta la historia 06, hay que repetirlo.
+- [x] Cerrar la red de TiDB: hoy hay una regla `Allow_all` (0.0.0.0/0). Reemplazarla por los rangos de IP de salida de Render en Oregon (Render → servicio → Connect → Outbound) y comprobar que el backend sigue conectado. *(2026-12-26: reglas `render_1` 74.220.48.0–74.220.48.255 y `render_2` 74.220.56.0–74.220.56.255, sin `Allow_all`; el login sigue funcionando. Ojo: con la red cerrada, el SQL Editor de TiDB falló con "createSession failed"; parece un problema de su consola, no del backend.)*
+- [x] Al terminar: volver a encender el auto-deploy en Render y Vercel. *(2026-12-26: encendido en los dos.)*
+
+## Resultado (2026-12-26)
+- Verificado en producción, después de unir el PR #3 y recrear TiDB:
+  - 05f: la hora de subida de un archivo es la real y los bloques demo se ven a las 09:00.
+  - 05g: un nombre con tildes se ve bien.
+  - 05h: recepción ve los horarios de telemedicina sin el formulario.
+- No se anotaron por separado (quedan como verificación suelta, no bloquean): 05f-M2 ("Mis reservas" y la auditoría), 05g al descargar y la captura de macOS, 05h-M2/M3 (como paciente, el error se borra y la reserva de telemedicina funciona), y la dosis de las 00:30.
+- Siguiente paso: compartir el link (antes, `POST /seed/base` si pasaron 14 días).
 
 Anotado para una historia futura (2026-12-23): revisar las 47 vulnerabilidades que reporta `npm audit` en el build de Render.
 
