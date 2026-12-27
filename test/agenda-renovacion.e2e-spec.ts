@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
+import { SchedulerRegistry } from '@nestjs/schedule';
 import { App } from 'supertest/types';
 import { DataSource, In, MoreThanOrEqual } from 'typeorm';
 import { AppModule } from './../src/app.module';
@@ -422,5 +423,19 @@ describe('Agenda demo: se completa al arrancar (e2e, historia 06a)', () => {
 
       await esperarAgendaCompletaSinRepetidos(app.get(DataSource));
     }, 60_000);
+
+    // 03:15 y no a medianoche: en Chile el cambio de horario es a las 00:00.
+    it('la tarea diaria está programada a las 03:15 hora de Chile', async () => {
+      const app = await arrancarApp('false');
+
+      const tarea = app
+        .get(SchedulerRegistry)
+        .getCronJob('renovar-agenda-demo');
+
+      expect({
+        expresion: tarea.cronTime.source,
+        zona: tarea.cronTime.timeZone,
+      }).toEqual({ expresion: '15 3 * * *', zona: 'America/Santiago' });
+    });
   });
 });
