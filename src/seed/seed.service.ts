@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import * as bcrypt from 'bcrypt';
-import { Between, In, Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import { Usuario } from '../usuarios/entities/usuario.entity';
 import { Paciente } from '../pacientes/entities/paciente.entity';
 import { Medico } from '../medicos/entities/medico.entity';
@@ -12,24 +12,13 @@ import { BloqueHorario } from '../bloques-horarios/entities/bloques-horario.enti
 import { RolUsuario } from '../usuarios/rol-usuario.enum';
 import { ModalidadAtencion } from '../common/enums/modalidad-atencion.enum';
 import { Reserva } from '../reservas/entities/reserva.entity';
-
-interface DemoSpecialtyDefinition {
-  nombre: string;
-  medicos: string[];
-}
-
-interface DemoBlockTemplate {
-  hora: number;
-  minuto: number;
-  modalidad: ModalidadAtencion;
-}
-
-interface DemoBlockCandidate {
-  medico: Medico;
-  inicio: Date;
-  fin: Date;
-  modalidad: ModalidadAtencion;
-}
+import { AgendaDemoService } from './agenda-demo.service';
+import {
+  DEMO_BLOCK_TEMPLATES,
+  DEMO_DAYS_AHEAD,
+  DEMO_SPECIALTIES,
+  obtenerInicioAgenda,
+} from './datos-demo';
 
 interface DemoReservationDefinition {
   offsetDia: number;
@@ -38,44 +27,6 @@ interface DemoReservationDefinition {
   motivo: string;
   observaciones?: string;
 }
-
-const DEMO_SPECIALTIES: DemoSpecialtyDefinition[] = [
-  {
-    nombre: 'Medicina General',
-    medicos: ['Dr. Demo MediAlert', 'Dra. Catalina Rojas'],
-  },
-  {
-    nombre: 'Pediatría',
-    medicos: ['Dr. Matías González'],
-  },
-  {
-    nombre: 'Cardiología',
-    medicos: ['Dra. Valentina Herrera'],
-  },
-  {
-    nombre: 'Dermatología',
-    medicos: ['Dr. Nicolás Fuentes'],
-  },
-  {
-    nombre: 'Psicología',
-    medicos: ['Dra. Antonia Morales'],
-  },
-];
-
-const DEMO_BLOCK_TEMPLATES: DemoBlockTemplate[] = [
-  { hora: 9, minuto: 0, modalidad: ModalidadAtencion.PRESENCIAL },
-  { hora: 9, minuto: 30, modalidad: ModalidadAtencion.PRESENCIAL },
-  { hora: 10, minuto: 0, modalidad: ModalidadAtencion.PRESENCIAL },
-  { hora: 10, minuto: 30, modalidad: ModalidadAtencion.PRESENCIAL },
-  { hora: 11, minuto: 0, modalidad: ModalidadAtencion.PRESENCIAL },
-  { hora: 11, minuto: 30, modalidad: ModalidadAtencion.PRESENCIAL },
-  { hora: 14, minuto: 0, modalidad: ModalidadAtencion.PRESENCIAL },
-  { hora: 14, minuto: 30, modalidad: ModalidadAtencion.PRESENCIAL },
-  { hora: 15, minuto: 0, modalidad: ModalidadAtencion.TELEMEDICINA },
-  { hora: 15, minuto: 30, modalidad: ModalidadAtencion.TELEMEDICINA },
-  { hora: 16, minuto: 0, modalidad: ModalidadAtencion.TELEMEDICINA },
-  { hora: 16, minuto: 30, modalidad: ModalidadAtencion.TELEMEDICINA },
-];
 
 const DEMO_RESERVATIONS: DemoReservationDefinition[] = [
   {
@@ -107,8 +58,6 @@ const DEMO_RESERVATIONS: DemoReservationDefinition[] = [
   },
 ];
 
-const DEMO_DAYS_AHEAD = 14;
-
 // Pública a propósito: la pantalla de login la muestra (historia 04a).
 const CONTRASENA_PACIENTE_DEMO = 'demo-medialert';
 
@@ -137,6 +86,8 @@ export class SeedService {
     private readonly reservasRepo: Repository<Reserva>,
 
     private readonly configService: ConfigService,
+
+    private readonly agendaDemo: AgendaDemoService,
   ) {}
 
   async ejecutarSeedBase() {
@@ -170,7 +121,10 @@ export class SeedService {
       centro,
       especialidades,
     );
-    const agenda = await this.crearBloquesDemoSiNoExisten(medicos);
+    // Si hay una renovación de la agenda en curso, se espera: si no, los dos
+    // verían los mismos horarios faltantes y los crearían dos veces.
+    await this.agendaDemo.esperarRenovacionEnCurso();
+    const agenda = await this.agendaDemo.completarBloquesDemo(medicos);
     const reservasDemo = await this.crearReservasDemoSiNoExisten(
       paciente,
       medicos,
@@ -389,86 +343,6 @@ export class SeedService {
     );
   }
 
-  private async crearBloquesDemoSiNoExisten(medicos: Medico[]) {
-    const fechaInicio = this.obtenerInicioAgenda();
-    const fechaFin = new Date(fechaInicio);
-    fechaFin.setDate(fechaFin.getDate() + DEMO_DAYS_AHEAD);
-    fechaFin.setMilliseconds(fechaFin.getMilliseconds() - 1);
-
-    const bloquesPorMedico = new Map<number, BloqueHorario[]>();
-
-    let creados = 0;
-    let reutilizados = 0;
-    let totalPresencialesDisponibles = 0;
-    let totalTelemedicinaDisponibles = 0;
-
-    for (const medico of medicos) {
-      const candidatos = this.construirBloquesParaMedico(medico, fechaInicio);
-      const existentes = await this.bloquesRepo.find({
-        where: {
-          medico: { id: medico.id },
-          inicio: Between(fechaInicio, fechaFin),
-        },
-        relations: { medico: true },
-        order: { inicio: 'ASC' },
-      });
-
-      const existentesPorClave = new Map(
-        existentes.map((item) => [this.getBlockKey(item), item]),
-      );
-
-      const bloquesMedico: BloqueHorario[] = [];
-
-      for (const candidato of candidatos) {
-        const key = this.getBlockKey(candidato);
-        const existente = existentesPorClave.get(key);
-
-        if (existente) {
-          reutilizados += 1;
-          bloquesMedico.push(existente);
-          continue;
-        }
-
-        const nuevo = this.bloquesRepo.create({
-          medico,
-          inicio: candidato.inicio,
-          fin: candidato.fin,
-          estado: 'DISPONIBLE',
-          modalidad: candidato.modalidad,
-        });
-
-        const guardado = await this.bloquesRepo.save(nuevo);
-        creados += 1;
-        bloquesMedico.push(guardado);
-      }
-
-      bloquesMedico.sort((a, b) => a.inicio.getTime() - b.inicio.getTime());
-      bloquesPorMedico.set(medico.id, bloquesMedico);
-    }
-
-    for (const bloques of bloquesPorMedico.values()) {
-      for (const bloque of bloques) {
-        if (bloque.estado !== 'DISPONIBLE') {
-          continue;
-        }
-
-        if (bloque.modalidad === ModalidadAtencion.PRESENCIAL) {
-          totalPresencialesDisponibles += 1;
-        } else {
-          totalTelemedicinaDisponibles += 1;
-        }
-      }
-    }
-
-    return {
-      creados,
-      reutilizados,
-      totalPresencialesDisponibles,
-      totalTelemedicinaDisponibles,
-      bloquesPorMedico,
-    };
-  }
-
   private async crearReservasDemoSiNoExisten(
     paciente: Paciente,
     medicos: Medico[],
@@ -543,38 +417,11 @@ export class SeedService {
     };
   }
 
-  private construirBloquesParaMedico(
-    medico: Medico,
-    fechaInicio: Date,
-  ): DemoBlockCandidate[] {
-    const bloques: DemoBlockCandidate[] = [];
-
-    for (let dia = 0; dia < DEMO_DAYS_AHEAD; dia += 1) {
-      for (const template of DEMO_BLOCK_TEMPLATES) {
-        const inicio = new Date(fechaInicio);
-        inicio.setDate(fechaInicio.getDate() + dia);
-        inicio.setHours(template.hora, template.minuto, 0, 0);
-
-        const fin = new Date(inicio);
-        fin.setMinutes(fin.getMinutes() + 30);
-
-        bloques.push({
-          medico,
-          inicio,
-          fin,
-          modalidad: template.modalidad,
-        });
-      }
-    }
-
-    return bloques;
-  }
-
   private buscarBloqueDemo(
     bloques: BloqueHorario[],
     definition: DemoReservationDefinition,
   ) {
-    const fechaObjetivo = this.obtenerInicioAgenda();
+    const fechaObjetivo = obtenerInicioAgenda();
     fechaObjetivo.setDate(fechaObjetivo.getDate() + definition.offsetDia);
     const fechaClave = this.formatDateKey(fechaObjetivo);
 
@@ -597,21 +444,6 @@ export class SeedService {
         template.minuto === bloque.inicio.getMinutes() &&
         template.modalidad === bloque.modalidad,
     );
-  }
-
-  private getBlockKey(block: {
-    inicio: Date;
-    fin: Date;
-    modalidad: ModalidadAtencion;
-  }) {
-    return `${block.inicio.toISOString()}|${block.fin.toISOString()}|${block.modalidad}`;
-  }
-
-  private obtenerInicioAgenda() {
-    const fecha = new Date();
-    fecha.setHours(0, 0, 0, 0);
-    fecha.setDate(fecha.getDate() + 1);
-    return fecha;
   }
 
   private formatDateKey(date: Date) {

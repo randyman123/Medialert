@@ -46,6 +46,10 @@ const variablesE2e: Record<string, string> = {
 
   SEED_BOOTSTRAP_ENABLED: 'false',
 
+  // Sin renovación de la agenda demo al arrancar: así los demás e2e no la
+  // pagan en cada arranque. Los tests de la historia 06 la encienden.
+  AGENDA_RENOVACION_ENABLED: 'false',
+
   // Archivos subidos en una carpeta temporal, no en storage/
   STORAGE_BASE_DIR: join(tmpdir(), 'medialert-e2e-storage'),
 };
