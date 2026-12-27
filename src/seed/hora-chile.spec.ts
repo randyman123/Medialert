@@ -8,4 +8,10 @@ describe('hora-chile', () => {
       '2027-01-10T12:00:00.000Z',
     );
   });
+
+  it('el 10-06-2027 a las 09:00 de Chile (invierno, UTC−4) es 13:00Z', () => {
+    expect(fechaHoraChile(2027, 6, 10, 9, 0).toISOString()).toBe(
+      '2027-06-10T13:00:00.000Z',
+    );
+  });
 });
