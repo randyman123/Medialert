@@ -5,6 +5,7 @@ import { DataSource, In, MoreThanOrEqual } from 'typeorm';
 import { AppModule } from './../src/app.module';
 import { configurarApp } from './../src/configurar-app';
 import { SeedService } from './../src/seed/seed.service';
+import { AgendaDemoService } from './../src/seed/agenda-demo.service';
 import { BloqueHorario } from './../src/bloques-horarios/entities/bloques-horario.entity';
 import { Medico } from './../src/medicos/entities/medico.entity';
 import { Reserva } from './../src/reservas/entities/reserva.entity';
@@ -350,4 +351,39 @@ describe('Agenda demo: se completa al arrancar (e2e, historia 06a)', () => {
       reservasDemoExistentes: 4,
     });
   }, 60_000);
+
+  describe('tarea diaria y candado (historia 06b)', () => {
+    // Cada médico demo con 14 × 12 horarios en la ventana y ninguno repetido.
+    async function esperarAgendaCompletaSinRepetidos(ds: DataSource) {
+      const porMedico = await bloquesEnVentana(ds);
+      expect([...porMedico.keys()].sort()).toEqual([...MEDICOS_DEMO].sort());
+      for (const [nombre, bloques] of porMedico) {
+        const claves = bloques.map(
+          (bloque) => `${bloque.inicio.toISOString()}|${bloque.modalidad}`,
+        );
+        expect({
+          nombre,
+          total: bloques.length,
+          distintos: new Set(claves).size,
+        }).toEqual({
+          nombre,
+          total: DIAS_VENTANA * BLOQUES_POR_DIA,
+          distintos: DIAS_VENTANA * BLOQUES_POR_DIA,
+        });
+      }
+    }
+
+    it('dos renovaciones pedidas a la vez comparten la misma promesa y no repiten horarios', async () => {
+      await prepararAgendaCorta();
+      const app = await arrancarApp('false');
+      const agenda = app.get(AgendaDemoService);
+
+      const primera = agenda.renovarAgendaDemo();
+      const segunda = agenda.renovarAgendaDemo();
+      await Promise.all([primera, segunda]);
+
+      await esperarAgendaCompletaSinRepetidos(app.get(DataSource));
+      expect(segunda).toBe(primera);
+    }, 60_000);
+  });
 });
