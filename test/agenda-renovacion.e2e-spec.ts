@@ -88,7 +88,16 @@ describe('Agenda demo: se completa al arrancar (e2e, historia 06a)', () => {
       .getRepository(BloqueHorario)
       .delete(libres.map((bloque) => bloque.id));
 
+    const quedan = await contarBloquesDemo(ds);
     await cerrarApp(app);
+    return quedan;
+  }
+
+  async function contarBloquesDemo(ds: DataSource) {
+    const medicos = await medicosDemo(ds);
+    return ds.getRepository(BloqueHorario).count({
+      where: { medico: { id: In(medicos.map((medico) => medico.id)) } },
+    });
   }
 
   // Bloques de cada médico demo en la ventana (desde mañana y por 14 días).
@@ -147,5 +156,14 @@ describe('Agenda demo: se completa al arrancar (e2e, historia 06a)', () => {
         porDia: [BLOQUES_POR_DIA],
       });
     }
+  }, 60_000);
+
+  it('con AGENDA_RENOVACION_ENABLED=false, al arrancar no se crea ningún horario', async () => {
+    const antes = await prepararAgendaCorta();
+
+    await cerrarApp(await arrancarApp('false'));
+
+    const app = await arrancarApp('false');
+    expect(await contarBloquesDemo(app.get(DataSource))).toBe(antes);
   }, 60_000);
 });
