@@ -59,10 +59,7 @@ export class AgendaDemoService
       return;
     }
 
-    void this.renovarAgendaDemo().catch((error: unknown) => {
-      const detalle = error instanceof Error ? error.message : String(error);
-      this.logger.warn(`No se pudo renovar la agenda demo: ${detalle}`);
-    });
+    void this.renovarConAviso();
   }
 
   // Si la renovación falló ya quedó el warning: aquí solo se espera.
@@ -81,7 +78,16 @@ export class AgendaDemoService
       return Promise.resolve();
     }
 
-    return this.renovarAgendaDemo();
+    return this.renovarConAviso();
+  }
+
+  // Arranque y tarea diaria: si la renovación falla, queda un warning en el
+  // log y la app sigue.
+  private renovarConAviso(): Promise<void> {
+    return this.renovarAgendaDemo().catch((error: unknown) => {
+      const detalle = error instanceof Error ? error.message : String(error);
+      this.logger.warn(`No se pudo renovar la agenda demo: ${detalle}`);
+    });
   }
 
   // Candado en memoria (06b): si ya hay una renovación en curso, se devuelve
