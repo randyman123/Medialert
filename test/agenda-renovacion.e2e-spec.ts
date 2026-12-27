@@ -289,4 +289,56 @@ describe('Agenda demo: se completa al arrancar (e2e, historia 06a)', () => {
     const app = await arrancarApp('false');
     expect(await contar(app.get(DataSource))).toEqual(antes);
   }, 60_000);
+
+  it('el seed sigue respondiendo los mismos números de la agenda demo (primera vez y repetido)', async () => {
+    const app = await arrancarApp('false');
+    const ds = app.get(DataSource);
+    const idsMedicos = (await medicosDemo(ds)).map((medico) => medico.id);
+    if (idsMedicos.length > 0) {
+      const reservas = await ds.getRepository(Reserva).find({
+        where: { medico: { id: In(idsMedicos) } },
+      });
+      await ds
+        .getRepository(Reserva)
+        .delete(reservas.map((reserva) => reserva.id));
+      await ds
+        .getRepository(BloqueHorario)
+        .delete({ medico: { id: In(idsMedicos) } });
+      await ds.getRepository(Medico).delete(idsMedicos);
+    }
+    const seed = app.get(SeedService);
+
+    const primera = await seed.ejecutarSeedBase();
+    const repetido = await seed.ejecutarSeedBase();
+
+    const comunes = {
+      especialidades: 5,
+      medicos: 6,
+      diasGenerados: 14,
+      bloquesPorDiaPorMedico: 12,
+    };
+    // Caracterización (decisión del 2026-12-27): la primera vez el seed cuenta
+    // los disponibles ANTES de crear las 4 reservas demo, así que responde
+    // 1008/672/336 en vez de 1004/670/334. Es un error anotado en el backlog.
+    expect(primera.demo).toEqual({
+      ...comunes,
+      bloquesDisponibles: 1008,
+      bloquesPresencialesDisponibles: 672,
+      bloquesTelemedicinaDisponibles: 336,
+      bloquesCreados: 1008,
+      bloquesExistentesReutilizados: 0,
+      reservasDemoCreadas: 4,
+      reservasDemoExistentes: 0,
+    });
+    expect(repetido.demo).toEqual({
+      ...comunes,
+      bloquesDisponibles: 1004,
+      bloquesPresencialesDisponibles: 670,
+      bloquesTelemedicinaDisponibles: 334,
+      bloquesCreados: 0,
+      bloquesExistentesReutilizados: 1008,
+      reservasDemoCreadas: 0,
+      reservasDemoExistentes: 4,
+    });
+  }, 60_000);
 });

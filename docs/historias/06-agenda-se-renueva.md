@@ -27,6 +27,7 @@
 - 06c. Como responsable de la demo, quiero comprobar en Render que la agenda se renovó sola, para compartir el link con confianza.
 - **Reservas demo que se renuevan** (historia aparte, sin número; anotada el 2026-12-26). Como visitante de la demo, quiero que el paciente demo siempre tenga reservas futuras, para ver "Mis reservas" y telemedicina con datos. Hoy las 4 reservas demo quedan en el pasado con el tiempo, y reutilizar el seed las duplicaría cada día.
 - **Regla única contra bloques duplicados** (historia aparte, sin número; anotada el 2026-12-26). Como responsable de la demo, quiero que la base impida dos bloques iguales (médico + inicio + modalidad), para que un duplicado sea imposible y no dependa solo del código. Antes hay que limpiar los posibles repetidos de TiDB.
+- **Conteo de disponibles del seed** (historia aparte, sin número; anotado el 2026-12-27, al caracterizar el seed en la 06a). Como responsable de la demo, quiero que la respuesta del seed diga cuántos horarios quedan realmente disponibles, para confiar en lo que reporta. La primera vez responde 1008 disponibles (672 presenciales, 336 de telemedicina) cuando son 1004 (670, 334): cuenta antes de crear las 4 reservas demo. La segunda vez responde bien. El test de caracterización de la 06a fija hoy el número incorrecto: al corregirlo hay que cambiar ese test, con aprobación.
 
 ---
 
