@@ -86,6 +86,24 @@ describe('Horas de Chile con el proceso en UTC (e2e, historia 06d)', () => {
     fijarVariableEntorno('AGENDA_RENOVACION_ENABLED', renovacionOriginal);
   });
 
+  it('con TZ=UTC, al arrancar queda un aviso en el log que nombra America/Santiago', async () => {
+    const logFalso = { log: jest.fn(), error: jest.fn(), warn: jest.fn() };
+    fijarVariableEntorno('AGENDA_RENOVACION_ENABLED', 'false');
+    const moduleFixture: TestingModule = await Test.createTestingModule({
+      imports: [AppModule],
+    }).compile();
+    const app = moduleFixture.createNestApplication<INestApplication<App>>();
+    apps.push(app);
+    app.useLogger(logFalso);
+    configurarApp(app);
+    await app.init();
+
+    const avisos = logFalso.warn.mock.calls
+      .map((llamada: unknown[]) => String(llamada[0]))
+      .filter((mensaje) => mensaje.includes('America/Santiago'));
+    expect(avisos).toHaveLength(1);
+  });
+
   // Movido desde agenda-renovacion.e2e-spec.ts: allí cambiaba TZ dentro de
   // Jest y en realidad corría en hora de Chile.
   it('con TZ=UTC, el seed igual crea sus 4 reservas demo', async () => {
