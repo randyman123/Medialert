@@ -217,4 +217,42 @@ describe('Agenda demo: se completa al arrancar (e2e, historia 06a)', () => {
       });
     }
   }, 60_000);
+
+  it('los horarios reservados siguen reservados y no aparece otro horario a la misma hora', async () => {
+    await prepararAgendaCorta();
+
+    const lectura = await arrancarApp('false');
+    const medicos = await medicosDemo(lectura.get(DataSource));
+    const reservados = await lectura
+      .get(DataSource)
+      .getRepository(BloqueHorario)
+      .find({
+        where: {
+          medico: { id: In(medicos.map((medico) => medico.id)) },
+          inicio: MoreThanOrEqual(inicioDelDia(1)),
+          estado: 'RESERVADO',
+        },
+        relations: { medico: true },
+      });
+    await cerrarApp(lectura);
+    // Las 4 reservas demo del seed caen dentro de la ventana.
+    expect(reservados).toHaveLength(4);
+
+    await cerrarApp(await arrancarApp('true'));
+
+    const app = await arrancarApp('false');
+    const repo = app.get(DataSource).getRepository(BloqueHorario);
+    for (const reservado of reservados) {
+      const mismaHora = await repo.find({
+        where: {
+          medico: { id: reservado.medico.id },
+          inicio: reservado.inicio,
+          modalidad: reservado.modalidad,
+        },
+      });
+      expect(
+        mismaHora.map((bloque) => ({ id: bloque.id, estado: bloque.estado })),
+      ).toEqual([{ id: reservado.id, estado: 'RESERVADO' }]);
+    }
+  }, 60_000);
 });
