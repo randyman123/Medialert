@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { SeedService } from './seed.service';
+import { AgendaDemoService } from './agenda-demo.service';
 import { SeedController } from './seed.controller';
 import { Usuario } from '../usuarios/entities/usuario.entity';
 import { Paciente } from '../pacientes/entities/paciente.entity';
@@ -23,6 +24,6 @@ import { Reserva } from '../reservas/entities/reserva.entity';
     ]),
   ],
   controllers: [SeedController],
-  providers: [SeedService],
+  providers: [SeedService, AgendaDemoService],
 })
 export class SeedModule {}
