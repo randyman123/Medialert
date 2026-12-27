@@ -19,7 +19,16 @@
 ## División
 - **06a · Completar la agenda al arrancar** (código + e2e; ✅ terminada el 2026-12-27; falta verificarla en producción, en la 06c).
 - **06b · Completar la agenda cada día mientras está despierto, con candado** (código + tests; ✅ terminada el 2026-12-27; falta verificarla en producción, en la 06c).
-- **06c · Verificación a mano en producción** (checklist).
+- **06c · Verificación a mano en producción** (checklist; en curso: M3 encontró el problema de abajo).
+- **06d · Horas de Chile sin depender de la zona del proceso** (código + tests; agregada el 2026-12-27 tras la 06c; plan aprobado el 2026-12-27; rama `fix/horas-chile`). Decisiones: el borde del día (21:00–24:00 de Chile) se prueba solo con unitarios; el aviso de zona va solo en el log.
+
+## Hallazgo de la 06c (2026-12-27)
+- Lo que se vio (M3): como paciente, la agenda presencial mostraba horarios desde las 06:00 y 14 por día, en vez de 8 desde las 09:00.
+- Diagnóstico (solo GET a rutas públicas de producción, los 6 médicos dan lo mismo): cada día del 27-12 al 09-01 tiene dos juegos. El del **bootstrap del 26-12** (ids bajos) está corrido 3 horas: guardó "09:00" como 09:00 UTC, que son las 06:00 de Chile. El de la **renovación** (ids 300xx y 600xx) está bien: 12:00Z = 09:00 de Chile. El 10-01, que solo creó la renovación, tiene 12 bloques correctos. No hay duplicados exactos: 11:00 y 11:30 coinciden en los dos juegos y la renovación no los repitió (22 por día en total; en presencial, 8 + 6 = 14).
+- Causa probable, que los datos no permiten distinguir: el proceso que atendió el bootstrap corría en UTC (TZ guardada en Render sin reiniciar el servicio), o el bootstrap corrió con código anterior a la 05f (sin `timezone: 'Z'`). Se puede confirmar comparando las horas en Render → Events. *Dato de los logs de Render (revisado por Randy):* en el arranque del 26-12 a las 12:20:05, el log de Nest dice "12:20 PM", que coincide con la hora de Chile. O sea, ese proceso estaba en America/Santiago, y eso hace menos probable la causa "proceso en UTC". Gana fuerza la del código anterior a la 05f.
+- **La verificación del 26-12 (05e, M3 de la 05f: "los bloques demo se siguen viendo a las 09:00") no lo detectó.** Con estos datos no pudo haber visto ese juego a las 09:00. Lección: verificar con datos (rutas públicas, totales y horas en UTC) y no solo mirando la pantalla.
+- Otra observación, sin confirmar: el médico 3 tiene RESERVADO el 30-12 un bloque de la renovación que coincide con la reserva demo n.º 2 del seed. Puede ser que el seed corrió después de la renovación, o que un visitante reservó ese horario. Revisar "Mis reservas" del paciente demo.
+- Plan: primero la 06d (prevención); después recrear TiDB + bootstrap y repetir la 06c.
 
 ## Backlog (para el tracker)
 - 06a. Como responsable de la demo, quiero que al arrancar el backend se creen los días de agenda que falten, para que quien abra el link después de días sin visitas vea horarios disponibles.
