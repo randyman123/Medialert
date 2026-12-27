@@ -385,5 +385,18 @@ describe('Agenda demo: se completa al arrancar (e2e, historia 06a)', () => {
       await esperarAgendaCompletaSinRepetidos(app.get(DataSource));
       expect(segunda).toBe(primera);
     }, 60_000);
+
+    it('la tarea diaria completa los 14 días desde mañana aunque la app siga despierta', async () => {
+      const app = await arrancarApp('true');
+      const agenda = app.get(AgendaDemoService);
+      // Por el candado, esto devuelve la renovación del arranque: se espera.
+      await agenda.renovarAgendaDemo();
+      // Pasan los días con la app despierta: la agenda queda corta otra vez.
+      await prepararAgendaCorta();
+
+      await agenda.renovarAgendaDiaria();
+
+      await esperarAgendaCompletaSinRepetidos(app.get(DataSource));
+    }, 60_000);
   });
 });
