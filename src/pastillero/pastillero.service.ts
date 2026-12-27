@@ -53,7 +53,9 @@ export class PastilleroService {
       order: { id: 'DESC' },
     });
 
-    return medicamentos.map((medicamento) => this.mapearMedicamento(medicamento));
+    return medicamentos.map((medicamento) =>
+      this.mapearMedicamento(medicamento),
+    );
   }
 
   async obtenerDetalle(id: number, usuario: JwtUsuario) {
@@ -70,8 +72,7 @@ export class PastilleroService {
 
     Object.assign(medicamento, {
       ...dto,
-      dosis:
-        dto.dosis !== undefined ? (dto.dosis ?? null) : medicamento.dosis,
+      dosis: dto.dosis !== undefined ? (dto.dosis ?? null) : medicamento.dosis,
       recordarMinutosAntes:
         dto.recordarMinutosAntes !== undefined
           ? dto.recordarMinutosAntes
@@ -157,7 +158,8 @@ export class PastilleroService {
       actualizadoEn: medicamento.actualizadoEn,
       fechaFinEstimada: this.calcularFechaFin(medicamento),
       proximaDosisEstimada: this.calcularProximaDosis(medicamento),
-      proximoRecordatorioEstimado: this.calcularProximoRecordatorio(medicamento),
+      proximoRecordatorioEstimado:
+        this.calcularProximoRecordatorio(medicamento),
     };
   }
 

@@ -15,7 +15,7 @@ import {
   ApiQuery,
   ApiTags,
 } from '@nestjs/swagger';
-import { JwtGuard } from '../autenticacion/jwt.guard';
+import { JwtGuard, JwtUsuario } from '../autenticacion/jwt.guard';
 import { Roles } from '../autenticacion/roles.decorator';
 import { RolesGuard } from '../autenticacion/roles.guard';
 import { Public } from '../autenticacion/public.decorator';
@@ -31,23 +31,27 @@ export class TelemedicinaController {
 
   @Get('especialidades')
   @Public()
-  @ApiOperation({ summary: 'Listar especialidades con disponibilidad de telemedicina' })
+  @ApiOperation({
+    summary: 'Listar especialidades con disponibilidad de telemedicina',
+  })
   listarEspecialidades() {
     return this.telemedicinaService.listarEspecialidades();
   }
 
   @Get('medicos/:especialidadId')
   @Public()
-  @ApiOperation({ summary: 'Listar medicos con bloques de telemedicina para una especialidad' })
-  listarMedicos(
-    @Param('especialidadId', ParseIntPipe) especialidadId: number,
-  ) {
+  @ApiOperation({
+    summary: 'Listar medicos con bloques de telemedicina para una especialidad',
+  })
+  listarMedicos(@Param('especialidadId', ParseIntPipe) especialidadId: number) {
     return this.telemedicinaService.listarMedicos(especialidadId);
   }
 
   @Get('horarios/:medicoId')
   @Public()
-  @ApiOperation({ summary: 'Listar horarios disponibles de telemedicina para un medico' })
+  @ApiOperation({
+    summary: 'Listar horarios disponibles de telemedicina para un medico',
+  })
   @ApiQuery({ name: 'fecha', required: true, example: '2026-04-02' })
   listarHorarios(
     @Param('medicoId', ParseIntPipe) medicoId: number,
@@ -61,7 +65,10 @@ export class TelemedicinaController {
   @UseGuards(JwtGuard, RolesGuard)
   @Roles(RolUsuario.PACIENTE)
   @ApiOperation({ summary: 'Reservar una hora de telemedicina' })
-  reservar(@Body() dto: CrearReservaTelemedicinaDto, @Req() req: any) {
+  reservar(
+    @Body() dto: CrearReservaTelemedicinaDto,
+    @Req() req: { usuario: JwtUsuario },
+  ) {
     return this.telemedicinaService.reservar(dto, req.usuario);
   }
 
@@ -69,11 +76,10 @@ export class TelemedicinaController {
   @ApiBearerAuth()
   @UseGuards(JwtGuard, RolesGuard)
   @Roles(RolUsuario.PACIENTE, RolUsuario.RECEPCION, RolUsuario.ADMIN)
-  @ApiOperation({ summary: 'Generar una sala de videollamada de prueba para telemedicina' })
-  generarSalaPreview(
-    @Body() dto: GenerarSalaTelemedicinaDto,
-    @Req() req: any,
-  ) {
-    return this.telemedicinaService.generarSalaPreview(dto, req.usuario);
+  @ApiOperation({
+    summary: 'Generar una sala de videollamada de prueba para telemedicina',
+  })
+  generarSalaPreview(@Body() dto: GenerarSalaTelemedicinaDto) {
+    return this.telemedicinaService.generarSalaPreview(dto);
   }
 }

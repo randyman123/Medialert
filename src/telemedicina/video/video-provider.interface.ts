@@ -1,7 +1,4 @@
-import {
-  TelemedicinaRoomRequest,
-  TelemedicinaRoomResult,
-} from './video.types';
+import { TelemedicinaRoomRequest, TelemedicinaRoomResult } from './video.types';
 
 export const TELEMEDICINA_VIDEO_PROVIDER = Symbol(
   'TELEMEDICINA_VIDEO_PROVIDER',

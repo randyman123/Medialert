@@ -6,9 +6,7 @@ import {
 } from '../video.types';
 
 @Injectable()
-export class MockTelemedicinaVideoProvider
-  implements TelemedicinaVideoProvider
-{
+export class MockTelemedicinaVideoProvider implements TelemedicinaVideoProvider {
   readonly name = 'mock' as const;
   private readonly logger = new Logger(MockTelemedicinaVideoProvider.name);
 
@@ -16,9 +14,7 @@ export class MockTelemedicinaVideoProvider
     return true;
   }
 
-  async createRoom(
-    input: TelemedicinaRoomRequest,
-  ): Promise<TelemedicinaRoomResult> {
+  createRoom(input: TelemedicinaRoomRequest): Promise<TelemedicinaRoomResult> {
     const roomName = this.buildRoomName(input);
     const roomUrl = `https://demo.daily.co/${roomName}`;
 
@@ -26,12 +22,12 @@ export class MockTelemedicinaVideoProvider
       `Sala mock creada para telemedicina. room=${roomName} bloque=${input.bloqueHorarioId}`,
     );
 
-    return {
+    return Promise.resolve({
       provider: this.name,
       roomName,
       roomUrl,
       mocked: true,
-    };
+    });
   }
 
   private buildRoomName(input: TelemedicinaRoomRequest) {

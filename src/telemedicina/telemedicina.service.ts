@@ -1,4 +1,8 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { JwtUsuario } from '../autenticacion/jwt.guard';
@@ -84,10 +88,7 @@ export class TelemedicinaService {
     );
   }
 
-  async generarSalaPreview(
-    dto: GenerarSalaTelemedicinaDto,
-    _usuario: JwtUsuario,
-  ) {
+  async generarSalaPreview(dto: GenerarSalaTelemedicinaDto) {
     const bloque = await this.obtenerBloqueTelemedicina(dto.bloqueHorarioId);
 
     const room = await this.telemedicinaVideoService.createRoom({
@@ -120,9 +121,7 @@ export class TelemedicinaService {
     }
 
     if (bloque.modalidad !== ModalidadAtencion.TELEMEDICINA) {
-      throw new BadRequestException(
-        'El bloque no corresponde a telemedicina',
-      );
+      throw new BadRequestException('El bloque no corresponde a telemedicina');
     }
 
     return bloque;

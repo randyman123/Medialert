@@ -12,9 +12,7 @@ type DailyCreateRoomResponse = {
 };
 
 @Injectable()
-export class DailyTelemedicinaVideoProvider
-  implements TelemedicinaVideoProvider
-{
+export class DailyTelemedicinaVideoProvider implements TelemedicinaVideoProvider {
   readonly name = 'daily' as const;
   private readonly logger = new Logger(DailyTelemedicinaVideoProvider.name);
 
@@ -23,7 +21,7 @@ export class DailyTelemedicinaVideoProvider
   isAvailable() {
     return Boolean(
       this.configService.get<string>('TELEMEDICINA_VIDEO_DAILY_API_KEY') &&
-        this.configService.get<string>('TELEMEDICINA_VIDEO_DAILY_DOMAIN'),
+      this.configService.get<string>('TELEMEDICINA_VIDEO_DAILY_DOMAIN'),
     );
   }
 

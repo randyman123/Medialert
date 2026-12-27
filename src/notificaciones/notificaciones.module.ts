@@ -26,7 +26,8 @@ import { TwilioWhatsAppProvider } from './whatsapp/providers/twilio-whatsapp.pro
         twilioProvider: TwilioWhatsAppProvider,
         metaProvider: MetaWhatsAppProvider,
       ) => {
-        const provider = configService.get<string>('WHATSAPP_PROVIDER') ?? 'mock';
+        const provider =
+          configService.get<string>('WHATSAPP_PROVIDER') ?? 'mock';
 
         if (provider === 'twilio') {
           return twilioProvider;

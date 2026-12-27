@@ -1,8 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import {
-  TELEMEDICINA_VIDEO_PROVIDER,
-} from './video-provider.interface';
+import { TELEMEDICINA_VIDEO_PROVIDER } from './video-provider.interface';
 import {
   TelemedicinaRoomRequest,
   TelemedicinaRoomResult,
@@ -38,7 +36,9 @@ export class TelemedicinaVideoService {
     return this.provider.isAvailable();
   }
 
-  async createRoom(input: TelemedicinaRoomRequest): Promise<TelemedicinaRoomResult> {
+  async createRoom(
+    input: TelemedicinaRoomRequest,
+  ): Promise<TelemedicinaRoomResult> {
     return this.provider.createRoom(input);
   }
 }

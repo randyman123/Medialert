@@ -1,8 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import {
-  WHATSAPP_PROVIDER,
-} from './whatsapp/whatsapp-provider.interface';
+import { WHATSAPP_PROVIDER } from './whatsapp/whatsapp-provider.interface';
 import {
   MedicationReminderNotification,
   WhatsAppProviderName,
@@ -85,7 +83,8 @@ export class NotificationService {
 
   getSelectedProviderName(): WhatsAppProviderName {
     const provider =
-      this.configService.get<WhatsAppProviderName>('WHATSAPP_PROVIDER') ?? 'mock';
+      this.configService.get<WhatsAppProviderName>('WHATSAPP_PROVIDER') ??
+      'mock';
 
     return ['mock', 'twilio', 'meta'].includes(provider) ? provider : 'mock';
   }

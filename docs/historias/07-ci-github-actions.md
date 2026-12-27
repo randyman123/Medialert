@@ -1,0 +1,73 @@
+# 07 · Integración continua con GitHub Actions
+
+> Estado: **en curso** (aprobada el 2026-12-27; 07a terminada el 2026-12-27). Orden 07a → 07b → 07c. Rama `chore/ci-github-actions`.
+> Decisiones (2026-12-27): Node 26, como Render, fijado en un `.nvmrc` que el workflow lee con `node-version-file`. Lint de los archivos cambiados con la opción (a): quien toca un archivo con errores de lint antiguos los arregla en ese cambio. Antes, en un commit aparte, `eslint --fix` solo para los errores de formato. El ruleset de `main` no tiene bypass (tampoco para el admin) y bloquea el push directo. Dependabot: actualizaciones de seguridad para todo, más actualizaciones semanales de versión, agrupadas, para el npm del backend y para las GitHub Actions. El frontend solo recibe las de seguridad, porque CI no lo revisa. Se acepta la sección de CI en `CLAUDE.md`. El frontend en CI va al backlog.
+> Contexto: el repo es público, así que los rulesets y Actions son gratis. `main` no tenía protección. Los e2e fijan MySQL en `localhost:3307` con las credenciales de `docker-compose.yml`, así que un MySQL de servicio con esos mismos datos no necesita secretos. Al aprobarla, `test/` pasaba el lint, pero 26 archivos de `src/` tenían 69 errores y 5 avisos. `npm test` (unitarios) falla por los stubs de `nest g`.
+
+## División
+
+- **07a · El check de CI corre en cada PR y en cada push a main** (workflow + `.nvmrc` + sección en `CLAUDE.md`; ✅ terminada el 2026-12-27, PR #7).
+- **07b · No se puede unir a main si el check falla** (ruleset, configurado a mano en GitHub + checklist).
+- **07c · Dependabot propone actualizaciones** (configuración + ajustes del repo).
+
+---
+
+## 07a · El check de CI corre en cada PR y en cada push a main
+
+Como desarrollador, quiero que cada PR y cada push a main corran el chequeo de tipos, el lint de lo cambiado y las dos suites e2e, para saber que algo se rompió antes de unirlo.
+
+### Criterios de aceptación
+- [ ] Dado un PR hacia main, cuando lo abro o le subo commits, entonces el PR muestra un check que corre tsc, el lint de los archivos cambiados, los e2e en America/Santiago y los e2e en UTC, y queda verde si todo pasa.
+- [ ] Dado un cambio que rompe cualquiera de esos cuatro pasos, cuando corre el check, entonces queda rojo y el log muestra qué paso falló.
+- [ ] Dado que el check corre, entonces no usa secretos del repo ni servicios externos (solo un MySQL desechable), y funciona igual en un PR de Dependabot.
+
+### Plan
+- Un workflow que se activa con `pull_request` y con push a main, en Ubuntu, con Node desde `.nvmrc` y caché de npm.
+- Un MySQL 8 de servicio con el mismo puerto y las mismas credenciales del docker compose local, y espera a que esté listo antes de los e2e.
+- Pasos en orden: instalar dependencias, tsc con `tsconfig.build.json`, lint solo de los `.ts` que cambiaron respecto de main (si no cambió ninguno, se salta), `test:e2e` y `test:e2e:utc`.
+- Se prueba con el PR de esta rama: primero verde, y después con un error a propósito para verlo rojo (ese error se quita con un commit después).
+
+### Fuera de alcance
+- Tests unitarios (`npm test`), frontend (build/lint), despliegue automático, LocalStack, cobertura.
+- Arreglar los errores de lint antiguos que no son de formato.
+
+---
+
+## 07b · No se puede unir a main si el check falla
+
+Como dueño del repo, quiero que GitHub bloquee el merge de un PR con el check en rojo, para que a producción no llegue código roto.
+
+### Criterios de aceptación
+- [ ] Dado un PR con el check en rojo o sin terminar, cuando intento unirlo, entonces GitHub no lo permite.
+- [ ] Dado un PR con el check en verde, cuando lo uno, entonces GitHub lo permite.
+- [ ] Dado main, cuando intento hacer push directo, entonces GitHub lo rechaza, también para el admin.
+
+### Plan
+- Un ruleset para main, sin bypass, que exige PR y que el check de la 07a esté verde (se configura a mano en GitHub, después de que el check haya corrido una vez).
+- Checklist de verificación con un PR rojo y uno verde, anotada en este documento.
+
+### Fuera de alcance
+- Revisores obligatorios y CODEOWNERS.
+
+---
+
+## 07c · Dependabot propone actualizaciones
+
+Como dueño del repo, quiero que Dependabot abra PRs cuando hay actualizaciones o vulnerabilidades en las dependencias, para mantenerlas al día sin revisarlas a mano.
+
+### Criterios de aceptación
+- [ ] Dada una dependencia con una vulnerabilidad conocida, cuando GitHub la detecta, entonces Dependabot abre un PR hacia main.
+- [ ] Dada una versión nueva de una dependencia del backend o de una GitHub Action, cuando llega la revisión semanal, entonces Dependabot abre un PR agrupado que pasa por el mismo check de la 07a.
+
+### Plan
+- Activar las alertas y las actualizaciones de seguridad en la configuración del repo (a mano).
+- Un archivo de configuración de Dependabot con actualizaciones semanales de versión para el npm del backend y las GitHub Actions, agrupando minor/patch.
+
+### Fuera de alcance
+- Unir PRs de Dependabot de forma automática.
+- Actualizaciones de versión del frontend (solo seguridad).
+
+---
+
+## Backlog
+- Frontend en CI (build + lint), para que los PRs de Dependabot del frontend también se prueben.
