@@ -38,7 +38,7 @@ Type-check the backend with `npx tsc -p tsconfig.build.json --noEmit`; the root 
 
 `.github/workflows/ci.yml` (story 07) runs on every PR to `main` and every push to `main`. It is one job, `verificar`, on Node from `.nvmrc` (26, same as Render), with a MySQL 8 service on :3307 that uses the docker-compose credentials, so it needs no secrets. Steps: `npm ci` → tsc (`tsconfig.build.json`) → eslint on the `src/`/`test/` `.ts` files changed versus `main` (or since the previous push on `main`) → `test:e2e` → `test:e2e:utc`. When a check is red, open the run and look at the first failed step. The lint step lists the files it checked. The rule is: if you touch a file that still has old lint errors, fix them in the same change (`npx eslint <file>` locally). Unit tests (`npm test`) and the frontend are not in CI.
 
-Known state (see `docs/auditoria.md`): most backend `*.spec.ts` are unmodified `nest g` stubs without mocks and fail; the e2e (`GET /`) passes; there are no frontend tests.
+Known state (see `docs/auditoria.md`): most backend `*.spec.ts` are unmodified `nest g` stubs without mocks and fail; the e2e pass (160 tests in `test:e2e` + 3 in `test:e2e:utc`, also in CI); there are no frontend tests.
 
 ## Environment
 

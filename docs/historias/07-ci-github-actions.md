@@ -1,12 +1,12 @@
 # 07 · Integración continua con GitHub Actions
 
-> Estado: **en curso** (aprobada el 2026-12-27). Orden 07a → 07b → 07c. Rama `chore/ci-github-actions`.
+> Estado: **en curso** (aprobada el 2026-12-27; 07a terminada el 2026-12-27). Orden 07a → 07b → 07c. Rama `chore/ci-github-actions`.
 > Decisiones (2026-12-27): Node 26, como Render, fijado en un `.nvmrc` que el workflow lee con `node-version-file`. Lint de los archivos cambiados con la opción (a): quien toca un archivo con errores de lint antiguos los arregla en ese cambio. Antes, en un commit aparte, `eslint --fix` solo para los errores de formato. El ruleset de `main` no tiene bypass (tampoco para el admin) y bloquea el push directo. Dependabot: actualizaciones de seguridad para todo, más actualizaciones semanales de versión, agrupadas, para el npm del backend y para las GitHub Actions. El frontend solo recibe las de seguridad, porque CI no lo revisa. Se acepta la sección de CI en `CLAUDE.md`. El frontend en CI va al backlog.
 > Contexto: el repo es público, así que los rulesets y Actions son gratis. `main` no tenía protección. Los e2e fijan MySQL en `localhost:3307` con las credenciales de `docker-compose.yml`, así que un MySQL de servicio con esos mismos datos no necesita secretos. Al aprobarla, `test/` pasaba el lint, pero 26 archivos de `src/` tenían 69 errores y 5 avisos. `npm test` (unitarios) falla por los stubs de `nest g`.
 
 ## División
 
-- **07a · El check de CI corre en cada PR y en cada push a main** (workflow + `.nvmrc` + sección en `CLAUDE.md`).
+- **07a · El check de CI corre en cada PR y en cada push a main** (workflow + `.nvmrc` + sección en `CLAUDE.md`; ✅ terminada el 2026-12-27, PR #7).
 - **07b · No se puede unir a main si el check falla** (ruleset, configurado a mano en GitHub + checklist).
 - **07c · Dependabot propone actualizaciones** (configuración + ajustes del repo).
 
