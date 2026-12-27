@@ -149,7 +149,14 @@ export class SeedService implements OnApplicationBootstrap, OnModuleDestroy {
 
   // No se espera: la primera visita tras despertar en Render no debe esperar
   // a la renovación. Al cerrar la app sí se espera (onModuleDestroy).
+  // Encendida salvo que AGENDA_RENOVACION_ENABLED sea exactamente 'false'.
   onApplicationBootstrap() {
+    if (
+      this.configService.get<string>('AGENDA_RENOVACION_ENABLED') === 'false'
+    ) {
+      return;
+    }
+
     this.renovacionEnCurso = this.renovarAgendaDemo().catch(
       (error: unknown) => {
         const detalle = error instanceof Error ? error.message : String(error);
