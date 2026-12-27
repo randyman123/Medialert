@@ -5,6 +5,7 @@ import {
   OnModuleDestroy,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { Cron } from '@nestjs/schedule';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Between, In, Repository } from 'typeorm';
 import { Medico } from '../medicos/entities/medico.entity';
@@ -65,6 +66,11 @@ export class AgendaDemoService
   }
 
   // Tarea diaria (06b): cubre el caso de que la app pase días despierta.
+  // A las 03:15 de Chile y no a medianoche, que es cuando cambia el horario.
+  @Cron('15 3 * * *', {
+    name: 'renovar-agenda-demo',
+    timeZone: 'America/Santiago',
+  })
   renovarAgendaDiaria() {
     return this.renovarAgendaDemo();
   }
