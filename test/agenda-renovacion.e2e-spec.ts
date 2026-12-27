@@ -437,5 +437,14 @@ describe('Agenda demo: se completa al arrancar (e2e, historia 06a)', () => {
         zona: tarea.cronTime.timeZone,
       }).toEqual({ expresion: '15 3 * * *', zona: 'America/Santiago' });
     });
+
+    it('con AGENDA_RENOVACION_ENABLED=false, la tarea diaria no crea ningún horario', async () => {
+      const antes = await prepararAgendaCorta();
+      const app = await arrancarApp('false');
+
+      await app.get(AgendaDemoService).renovarAgendaDiaria();
+
+      expect(await contarBloquesDemo(app.get(DataSource))).toBe(antes);
+    }, 60_000);
   });
 });
