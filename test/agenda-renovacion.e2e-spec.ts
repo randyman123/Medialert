@@ -446,24 +446,4 @@ describe('Agenda demo: se renueva sola (e2e, historia 06)', () => {
       await esperarAgendaCompletaSinRepetidos(app.get(DataSource));
     }, 60_000);
   });
-
-  // Historia 06d: el proceso puede correr en otra zona (lo del bootstrap del
-  // 26-12). Node cambia de zona al cambiar process.env.TZ en ejecución.
-  describe('proceso en UTC (historia 06d)', () => {
-    const zonaOriginal = process.env.TZ;
-
-    afterEach(() => {
-      fijarVariableEntorno('TZ', zonaOriginal);
-    });
-
-    it('con TZ=UTC, el seed igual crea sus 4 reservas demo', async () => {
-      fijarVariableEntorno('TZ', 'UTC');
-      const app = await arrancarApp('false');
-      await borrarDemo(app.get(DataSource));
-
-      const respuesta = await app.get(SeedService).ejecutarSeedBase();
-
-      expect(respuesta.demo.reservasDemoCreadas).toBe(4);
-    }, 60_000);
-  });
 });

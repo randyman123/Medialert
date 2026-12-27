@@ -1,0 +1,99 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { INestApplication } from '@nestjs/common';
+import { App } from 'supertest/types';
+import { DataSource, In } from 'typeorm';
+import { AppModule } from './../src/app.module';
+import { configurarApp } from './../src/configurar-app';
+import { SeedService } from './../src/seed/seed.service';
+import { BloqueHorario } from './../src/bloques-horarios/entities/bloques-horario.entity';
+import { Medico } from './../src/medicos/entities/medico.entity';
+import { Reserva } from './../src/reservas/entities/reserva.entity';
+import { fijarVariableEntorno } from './fijar-variable-entorno';
+
+// Historia 06d: el proceso corre en UTC (lo que pudo pasar con el bootstrap
+// del 26-12) y aun así las horas de la demo deben ser las de Chile.
+// Corre solo con "npm run test:e2e:utc", que fija TZ=UTC al lanzar Jest:
+// dentro de Jest, cambiar process.env.TZ no cambia la zona del proceso.
+
+const MEDICOS_DEMO = [
+  'Dr. Demo MediAlert',
+  'Dra. Catalina Rojas',
+  'Dr. Matías González',
+  'Dra. Valentina Herrera',
+  'Dr. Nicolás Fuentes',
+  'Dra. Antonia Morales',
+];
+
+describe('Horas de Chile con el proceso en UTC (e2e, historia 06d)', () => {
+  const renovacionOriginal = process.env.AGENDA_RENOVACION_ENABLED;
+  const apps: INestApplication<App>[] = [];
+
+  // Si el archivo corre en otra zona, todo falla: así no puede pasar en verde
+  // sin probar nada.
+  beforeAll(() => {
+    const zona = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (zona !== 'UTC') {
+      throw new Error(
+        `Este archivo debe correr con el proceso en UTC (npm run test:e2e:utc); la zona es ${zona}.`,
+      );
+    }
+  });
+
+  async function arrancarApp(renovacion: string) {
+    fijarVariableEntorno('AGENDA_RENOVACION_ENABLED', renovacion);
+    const moduleFixture: TestingModule = await Test.createTestingModule({
+      imports: [AppModule],
+    }).compile();
+    const app = moduleFixture.createNestApplication<INestApplication<App>>();
+    configurarApp(app);
+    await app.init();
+    apps.push(app);
+    return app;
+  }
+
+  async function cerrarApp(app: INestApplication<App>) {
+    await app.close();
+    apps.splice(apps.indexOf(app), 1);
+  }
+
+  const medicosDemo = (ds: DataSource) =>
+    ds.getRepository(Medico).find({
+      where: { nombreCompleto: In(MEDICOS_DEMO) },
+    });
+
+  // Reservas → bloques → médicos demo; el seed los vuelve a crear.
+  async function borrarDemo(ds: DataSource) {
+    const idsMedicos = (await medicosDemo(ds)).map((medico) => medico.id);
+    if (idsMedicos.length === 0) {
+      return;
+    }
+    const reservas = await ds.getRepository(Reserva).find({
+      where: { medico: { id: In(idsMedicos) } },
+    });
+    await ds
+      .getRepository(Reserva)
+      .delete(reservas.map((reserva) => reserva.id));
+    await ds
+      .getRepository(BloqueHorario)
+      .delete({ medico: { id: In(idsMedicos) } });
+    await ds.getRepository(Medico).delete(idsMedicos);
+  }
+
+  afterEach(async () => {
+    for (const app of [...apps]) {
+      await cerrarApp(app);
+    }
+    fijarVariableEntorno('AGENDA_RENOVACION_ENABLED', renovacionOriginal);
+  });
+
+  // Movido desde agenda-renovacion.e2e-spec.ts: allí cambiaba TZ dentro de
+  // Jest y en realidad corría en hora de Chile.
+  it('con TZ=UTC, el seed igual crea sus 4 reservas demo', async () => {
+    const app = await arrancarApp('false');
+    await borrarDemo(app.get(DataSource));
+
+    const respuesta = await app.get(SeedService).ejecutarSeedBase();
+
+    expect(respuesta.demo.reservasDemoCreadas).toBe(4);
+  }, 60_000);
+});
