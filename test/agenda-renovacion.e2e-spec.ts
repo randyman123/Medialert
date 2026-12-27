@@ -193,4 +193,28 @@ describe('Agenda demo: se completa al arrancar (e2e, historia 06a)', () => {
       }
     }
   }, 60_000);
+
+  it('al arrancar dos veces no aparecen horarios repetidos', async () => {
+    await prepararAgendaCorta();
+
+    await cerrarApp(await arrancarApp('true'));
+    await cerrarApp(await arrancarApp('true'));
+
+    const app = await arrancarApp('false');
+    const porMedico = await bloquesEnVentana(app.get(DataSource));
+
+    for (const [nombre, bloques] of porMedico) {
+      const claves = bloques.map(
+        (bloque) => `${bloque.inicio.toISOString()}|${bloque.modalidad}`,
+      );
+      expect({ nombre, total: bloques.length }).toEqual({
+        nombre,
+        total: DIAS_VENTANA * BLOQUES_POR_DIA,
+      });
+      expect({ nombre, distintos: new Set(claves).size }).toEqual({
+        nombre,
+        distintos: claves.length,
+      });
+    }
+  }, 60_000);
 });
