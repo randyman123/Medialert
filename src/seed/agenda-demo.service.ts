@@ -17,6 +17,7 @@ import {
   DEMO_SPECIALTIES,
   obtenerInicioAgenda,
 } from './datos-demo';
+import { fechaHoraChileDesde } from './hora-chile';
 
 interface DemoBlockCandidate {
   medico: Medico;
@@ -125,9 +126,10 @@ export class AgendaDemoService
 
   async completarBloquesDemo(medicos: Medico[]) {
     const fechaInicio = obtenerInicioAgenda();
-    const fechaFin = new Date(fechaInicio);
-    fechaFin.setDate(fechaFin.getDate() + DEMO_DAYS_AHEAD);
-    fechaFin.setMilliseconds(fechaFin.getMilliseconds() - 1);
+    // Un milisegundo antes de la medianoche de Chile del día 15.
+    const fechaFin = new Date(
+      fechaHoraChileDesde(fechaInicio, DEMO_DAYS_AHEAD, 0, 0).getTime() - 1,
+    );
 
     const bloquesPorMedico = new Map<number, BloqueHorario[]>();
 
@@ -211,12 +213,14 @@ export class AgendaDemoService
 
     for (let dia = 0; dia < DEMO_DAYS_AHEAD; dia += 1) {
       for (const template of DEMO_BLOCK_TEMPLATES) {
-        const inicio = new Date(fechaInicio);
-        inicio.setDate(fechaInicio.getDate() + dia);
-        inicio.setHours(template.hora, template.minuto, 0, 0);
-
-        const fin = new Date(inicio);
-        fin.setMinutes(fin.getMinutes() + 30);
+        // Hora de Chile, aunque el proceso corra en otra zona (06d).
+        const inicio = fechaHoraChileDesde(
+          fechaInicio,
+          dia,
+          template.hora,
+          template.minuto,
+        );
+        const fin = new Date(inicio.getTime() + 30 * 60 * 1000);
 
         bloques.push({
           medico,

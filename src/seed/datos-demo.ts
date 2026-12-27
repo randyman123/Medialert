@@ -1,4 +1,5 @@
 import { ModalidadAtencion } from '../common/enums/modalidad-atencion.enum';
+import { inicioDeMananaEnChile } from './hora-chile';
 
 // Datos de la demo que usan el seed y la renovación de la agenda (historia 06).
 
@@ -53,10 +54,7 @@ export const DEMO_BLOCK_TEMPLATES: DemoBlockTemplate[] = [
 
 export const DEMO_DAYS_AHEAD = 14;
 
-// Mañana a medianoche, en la hora local del servidor (TZ=America/Santiago).
+// Mañana a medianoche en Chile, sin depender de la zona del proceso (06d).
 export function obtenerInicioAgenda() {
-  const fecha = new Date();
-  fecha.setHours(0, 0, 0, 0);
-  fecha.setDate(fecha.getDate() + 1);
-  return fecha;
+  return inicioDeMananaEnChile(new Date());
 }

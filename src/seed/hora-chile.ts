@@ -61,6 +61,33 @@ export function fechaHoraChile(
   return new Date(relojComoUtc - desfaseChileMs(new Date(estimado)));
 }
 
+// `hora:minuto` de Chile, `dias` días de calendario después del día de Chile
+// de `base`. Sumar días de calendario (y no 24 horas) evita correrse en los
+// cambios de horario.
+export function fechaHoraChileDesde(
+  base: Date,
+  dias: number,
+  hora: number,
+  minuto: number,
+): Date {
+  const p = partesEnChile(base);
+  const dia = new Date(Date.UTC(p.anio, p.mes - 1, p.dia + dias));
+  return fechaHoraChile(
+    dia.getUTCFullYear(),
+    dia.getUTCMonth() + 1,
+    dia.getUTCDate(),
+    hora,
+    minuto,
+  );
+}
+
+// El día ('AAAA-MM-DD'), la hora y el minuto de Chile de un instante.
+export function relojChile(instante: Date) {
+  const p = partesEnChile(instante);
+  const dia = `${p.anio}-${String(p.mes).padStart(2, '0')}-${String(p.dia).padStart(2, '0')}`;
+  return { dia, hora: p.hora, minuto: p.minuto };
+}
+
 // Medianoche de mañana en Chile, contado desde el día de Chile de `ahora`.
 export function inicioDeMananaEnChile(ahora: Date): Date {
   const hoy = partesEnChile(ahora);
