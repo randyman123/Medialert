@@ -121,6 +121,9 @@ export class SeedService {
       centro,
       especialidades,
     );
+    // Si hay una renovación de la agenda en curso, se espera: si no, los dos
+    // verían los mismos horarios faltantes y los crearían dos veces.
+    await this.agendaDemo.esperarRenovacionEnCurso();
     const agenda = await this.agendaDemo.completarBloquesDemo(medicos);
     const reservasDemo = await this.crearReservasDemoSiNoExisten(
       paciente,

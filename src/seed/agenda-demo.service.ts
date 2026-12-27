@@ -62,8 +62,13 @@ export class AgendaDemoService
     void this.renovarConAviso();
   }
 
-  // Si la renovación falló ya quedó el warning: aquí solo se espera.
   async onModuleDestroy() {
+    await this.esperarRenovacionEnCurso();
+  }
+
+  // La usan el cierre de la app y el seed (para no cruzarse con la renovación).
+  // Si la renovación falló ya quedó el warning: aquí solo se espera.
+  async esperarRenovacionEnCurso() {
     await this.renovacionEnCurso?.catch(() => undefined);
   }
 
