@@ -3,6 +3,7 @@ import { CorsOptions } from '@nestjs/common/interfaces/external/cors-options.int
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import helmet from 'helmet';
+import { ZONA_CHILE } from './seed/hora-chile';
 
 // Configuración de la app que comparten main.ts y los e2e, para que los tests
 // se comporten como producción (por ejemplo, 400 y no 500 con un body inválido).
@@ -10,6 +11,7 @@ import helmet from 'helmet';
 const logger = new Logger('CORS');
 const loggerProxy = new Logger('Proxy');
 const loggerSwagger = new Logger('Swagger');
+const loggerZona = new Logger('Zona horaria');
 
 const LOCAL_CORS_ORIGINS = [
   'http://localhost:5173',
@@ -92,7 +94,20 @@ function configurarSwagger(app: INestApplication) {
   SwaggerModule.setup('api', app, document);
 }
 
+// Historia 06d: la agenda, los médicos, las especialidades y el pastillero
+// todavía usan la hora local del proceso. Si no es la de Chile, se avisa.
+function avisarSiLaZonaNoEsChile() {
+  const zona = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  if (zona !== ZONA_CHILE) {
+    loggerZona.warn(
+      `El proceso corre en la zona ${zona} y no en ${ZONA_CHILE}: revisa la variable TZ. Las horas que usan la zona local se correrán.`,
+    );
+  }
+}
+
 export function configurarApp(app: INestApplication) {
+  avisarSiLaZonaNoEsChile();
+
   // Cabeceras de seguridad estándar. Va primero: en Express un middleware solo
   // corre para las rutas registradas después de él (Swagger se registra al final).
   app.use(helmet());
