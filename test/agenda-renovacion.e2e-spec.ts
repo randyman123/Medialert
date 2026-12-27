@@ -168,6 +168,21 @@ describe('Agenda demo: se completa al arrancar (e2e, historia 06a)', () => {
     expect(await contarBloquesDemo(app.get(DataSource))).toBe(antes);
   }, 60_000);
 
+  it('sin AGENDA_RENOVACION_ENABLED definida (como en producción), al arrancar se completa la agenda', async () => {
+    await prepararAgendaCorta();
+
+    await cerrarApp(await arrancarApp(undefined));
+
+    const app = await arrancarApp('false');
+    const porMedico = await bloquesEnVentana(app.get(DataSource));
+    for (const [nombre, bloques] of porMedico) {
+      expect({ nombre, total: bloques.length }).toEqual({
+        nombre,
+        total: DIAS_VENTANA * BLOQUES_POR_DIA,
+      });
+    }
+  }, 60_000);
+
   it('los horarios creados al arrancar van de 09:00 a 16:30 hora de Chile cada día', async () => {
     await prepararAgendaCorta();
 
