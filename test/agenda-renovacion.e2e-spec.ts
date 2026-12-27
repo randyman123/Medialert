@@ -432,5 +432,18 @@ describe('Agenda demo: se renueva sola (e2e, historia 06)', () => {
 
       expect(await contarBloquesDemo(app.get(DataSource))).toBe(antes);
     }, 60_000);
+
+    // Hallazgo 1 del code review: el seed no debe saltarse el candado.
+    it('si el seed corre mientras la renovación está en curso, no se repiten horarios', async () => {
+      await prepararAgendaCorta();
+      const app = await arrancarApp('false');
+
+      await Promise.all([
+        app.get(AgendaDemoService).renovarAgendaDemo(),
+        app.get(SeedService).ejecutarSeedBase(),
+      ]);
+
+      await esperarAgendaCompletaSinRepetidos(app.get(DataSource));
+    }, 60_000);
   });
 });
