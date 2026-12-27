@@ -398,5 +398,17 @@ describe('Agenda demo: se completa al arrancar (e2e, historia 06a)', () => {
 
       await esperarAgendaCompletaSinRepetidos(app.get(DataSource));
     }, 60_000);
+
+    it('si la tarea diaria llega mientras corre la renovación del arranque, no se repiten horarios', async () => {
+      await prepararAgendaCorta();
+
+      const cruzada = await arrancarApp('true');
+      // Sin esperar: la renovación del arranque sigue en curso.
+      await cruzada.get(AgendaDemoService).renovarAgendaDiaria();
+      await cerrarApp(cruzada);
+
+      const app = await arrancarApp('false');
+      await esperarAgendaCompletaSinRepetidos(app.get(DataSource));
+    }, 60_000);
   });
 });
