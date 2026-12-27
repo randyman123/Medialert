@@ -8,6 +8,7 @@ import { SeedService } from './../src/seed/seed.service';
 import { BloqueHorario } from './../src/bloques-horarios/entities/bloques-horario.entity';
 import { Medico } from './../src/medicos/entities/medico.entity';
 import { Reserva } from './../src/reservas/entities/reserva.entity';
+import { Usuario } from './../src/usuarios/entities/usuario.entity';
 import { fijarVariableEntorno } from './fijar-variable-entorno';
 
 // Los médicos que crea el seed (DEMO_SPECIALTIES en seed.service.ts).
@@ -254,5 +255,38 @@ describe('Agenda demo: se completa al arrancar (e2e, historia 06a)', () => {
         mismaHora.map((bloque) => ({ id: bloque.id, estado: bloque.estado })),
       ).toEqual([{ id: reservado.id, estado: 'RESERVADO' }]);
     }
+  }, 60_000);
+
+  it('sin médicos demo (base sin bootstrap), al arrancar no se crean médicos, usuarios ni horarios', async () => {
+    // Base compartida: otros e2e pueden haber creado la demo. Se borra
+    // (reservas → bloques → médicos); el seed la vuelve a crear si otro la usa.
+    const preparacion = await arrancarApp('false');
+    const ds = preparacion.get(DataSource);
+    const medicos = await medicosDemo(ds);
+    const idsMedicos = medicos.map((medico) => medico.id);
+    if (idsMedicos.length > 0) {
+      const reservas = await ds.getRepository(Reserva).find({
+        where: { medico: { id: In(idsMedicos) } },
+      });
+      await ds
+        .getRepository(Reserva)
+        .delete(reservas.map((reserva) => reserva.id));
+      await ds
+        .getRepository(BloqueHorario)
+        .delete({ medico: { id: In(idsMedicos) } });
+      await ds.getRepository(Medico).delete(idsMedicos);
+    }
+    const contar = async (dataSource: DataSource) => ({
+      medicos: await dataSource.getRepository(Medico).count(),
+      usuarios: await dataSource.getRepository(Usuario).count(),
+      bloques: await dataSource.getRepository(BloqueHorario).count(),
+    });
+    const antes = await contar(ds);
+    await cerrarApp(preparacion);
+
+    await cerrarApp(await arrancarApp('true'));
+
+    const app = await arrancarApp('false');
+    expect(await contar(app.get(DataSource))).toEqual(antes);
   }, 60_000);
 });
