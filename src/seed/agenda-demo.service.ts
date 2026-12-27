@@ -53,21 +53,33 @@ export class AgendaDemoService
       return;
     }
 
-    this.renovacionEnCurso = this.renovarAgendaDemo().catch(
-      (error: unknown) => {
-        const detalle = error instanceof Error ? error.message : String(error);
-        this.logger.warn(`No se pudo renovar la agenda demo: ${detalle}`);
-      },
-    );
+    void this.renovarAgendaDemo().catch((error: unknown) => {
+      const detalle = error instanceof Error ? error.message : String(error);
+      this.logger.warn(`No se pudo renovar la agenda demo: ${detalle}`);
+    });
   }
 
+  // Si la renovación falló ya quedó el warning: aquí solo se espera.
   async onModuleDestroy() {
-    await this.renovacionEnCurso;
+    await this.renovacionEnCurso?.catch(() => undefined);
+  }
+
+  // Candado en memoria (06b): si ya hay una renovación en curso, se devuelve
+  // esa misma promesa en vez de correr otra. Al terminar, bien o mal, se suelta.
+  renovarAgendaDemo(): Promise<void> {
+    if (!this.renovacionEnCurso) {
+      this.renovacionEnCurso = this.completarAgendaDeMedicosDemo().finally(
+        () => {
+          this.renovacionEnCurso = null;
+        },
+      );
+    }
+    return this.renovacionEnCurso;
   }
 
   // Completa los bloques que falten de los médicos demo que ya existan.
   // No crea médicos, usuarios ni reservas.
-  async renovarAgendaDemo() {
+  private async completarAgendaDeMedicosDemo() {
     const nombres = DEMO_SPECIALTIES.flatMap((item) => item.medicos);
     const medicos = await this.medicosRepo.find({
       where: { nombreCompleto: In(nombres) },
