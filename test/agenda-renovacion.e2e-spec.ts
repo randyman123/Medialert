@@ -166,4 +166,31 @@ describe('Agenda demo: se completa al arrancar (e2e, historia 06a)', () => {
     const app = await arrancarApp('false');
     expect(await contarBloquesDemo(app.get(DataSource))).toBe(antes);
   }, 60_000);
+
+  it('los horarios creados al arrancar van de 09:00 a 16:30 hora de Chile cada día', async () => {
+    await prepararAgendaCorta();
+
+    await cerrarApp(await arrancarApp('true'));
+
+    const app = await arrancarApp('false');
+    const porMedico = await bloquesEnVentana(app.get(DataSource));
+    const hora = (fecha: Date) =>
+      `${String(fecha.getHours()).padStart(2, '0')}:${String(fecha.getMinutes()).padStart(2, '0')}`;
+
+    for (const [nombre, bloques] of porMedico) {
+      const porDia = new Map<string, string[]>();
+      for (const bloque of bloques) {
+        const dia = claveDia(bloque.inicio);
+        porDia.set(dia, [...(porDia.get(dia) ?? []), hora(bloque.inicio)]);
+      }
+      for (const [dia, horas] of porDia) {
+        expect({
+          nombre,
+          dia,
+          primera: horas[0],
+          ultima: horas.at(-1),
+        }).toEqual({ nombre, dia, primera: '09:00', ultima: '16:30' });
+      }
+    }
+  }, 60_000);
 });
