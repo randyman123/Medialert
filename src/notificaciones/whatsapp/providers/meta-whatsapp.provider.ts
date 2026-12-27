@@ -1,10 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { WhatsAppProvider } from '../whatsapp-provider.interface';
-import {
-  WhatsAppMedicationReminderInput,
-  WhatsAppSendResult,
-} from '../whatsapp.types';
+import { WhatsAppSendResult } from '../whatsapp.types';
 
 @Injectable()
 export class MetaWhatsAppProvider implements WhatsAppProvider {
@@ -20,14 +17,12 @@ export class MetaWhatsAppProvider implements WhatsAppProvider {
     );
   }
 
-  async sendMedicationReminder(
-    _input: WhatsAppMedicationReminderInput,
-  ): Promise<WhatsAppSendResult> {
+  sendMedicationReminder(): Promise<WhatsAppSendResult> {
     this.logger.warn(
       'Meta WhatsApp provider configurado como placeholder. La llamada real aun no esta implementada.',
     );
 
-    return {
+    return Promise.resolve({
       channel: 'whatsapp',
       provider: this.name,
       delivered: false,
@@ -35,6 +30,6 @@ export class MetaWhatsAppProvider implements WhatsAppProvider {
       deliveredAt: null,
       messageId: null,
       reason: 'meta_provider_not_implemented',
-    };
+    });
   }
 }

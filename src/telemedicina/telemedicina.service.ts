@@ -88,10 +88,7 @@ export class TelemedicinaService {
     );
   }
 
-  async generarSalaPreview(
-    dto: GenerarSalaTelemedicinaDto,
-    _usuario: JwtUsuario,
-  ) {
+  async generarSalaPreview(dto: GenerarSalaTelemedicinaDto) {
     const bloque = await this.obtenerBloqueTelemedicina(dto.bloqueHorarioId);
 
     const room = await this.telemedicinaVideoService.createRoom({

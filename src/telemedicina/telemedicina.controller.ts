@@ -15,7 +15,7 @@ import {
   ApiQuery,
   ApiTags,
 } from '@nestjs/swagger';
-import { JwtGuard } from '../autenticacion/jwt.guard';
+import { JwtGuard, JwtUsuario } from '../autenticacion/jwt.guard';
 import { Roles } from '../autenticacion/roles.decorator';
 import { RolesGuard } from '../autenticacion/roles.guard';
 import { Public } from '../autenticacion/public.decorator';
@@ -65,7 +65,10 @@ export class TelemedicinaController {
   @UseGuards(JwtGuard, RolesGuard)
   @Roles(RolUsuario.PACIENTE)
   @ApiOperation({ summary: 'Reservar una hora de telemedicina' })
-  reservar(@Body() dto: CrearReservaTelemedicinaDto, @Req() req: any) {
+  reservar(
+    @Body() dto: CrearReservaTelemedicinaDto,
+    @Req() req: { usuario: JwtUsuario },
+  ) {
     return this.telemedicinaService.reservar(dto, req.usuario);
   }
 
@@ -76,7 +79,7 @@ export class TelemedicinaController {
   @ApiOperation({
     summary: 'Generar una sala de videollamada de prueba para telemedicina',
   })
-  generarSalaPreview(@Body() dto: GenerarSalaTelemedicinaDto, @Req() req: any) {
-    return this.telemedicinaService.generarSalaPreview(dto, req.usuario);
+  generarSalaPreview(@Body() dto: GenerarSalaTelemedicinaDto) {
+    return this.telemedicinaService.generarSalaPreview(dto);
   }
 }

@@ -14,9 +14,7 @@ export class MockTelemedicinaVideoProvider implements TelemedicinaVideoProvider 
     return true;
   }
 
-  async createRoom(
-    input: TelemedicinaRoomRequest,
-  ): Promise<TelemedicinaRoomResult> {
+  createRoom(input: TelemedicinaRoomRequest): Promise<TelemedicinaRoomResult> {
     const roomName = this.buildRoomName(input);
     const roomUrl = `https://demo.daily.co/${roomName}`;
 
@@ -24,12 +22,12 @@ export class MockTelemedicinaVideoProvider implements TelemedicinaVideoProvider 
       `Sala mock creada para telemedicina. room=${roomName} bloque=${input.bloqueHorarioId}`,
     );
 
-    return {
+    return Promise.resolve({
       provider: this.name,
       roomName,
       roomUrl,
       mocked: true,
-    };
+    });
   }
 
   private buildRoomName(input: TelemedicinaRoomRequest) {
