@@ -40,7 +40,7 @@ const inicioDelDia = (diasDesdeHoy: number) => {
 const claveDia = (fecha: Date) =>
   `${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, '0')}-${String(fecha.getDate()).padStart(2, '0')}`;
 
-describe('Agenda demo: se completa al arrancar (e2e, historia 06a)', () => {
+describe('Agenda demo: se renueva sola (e2e, historia 06)', () => {
   const renovacionOriginal = process.env.AGENDA_RENOVACION_ENABLED;
   const apps: INestApplication<App>[] = [];
 
