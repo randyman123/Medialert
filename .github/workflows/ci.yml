@@ -1,0 +1,78 @@
+# Historia 07a: en cada PR y en cada push a main se verifica el backend.
+# Sin secretos: el MySQL de servicio usa las credenciales locales de
+# docker-compose.yml, que son las mismas que fija test/e2e-env.ts.
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: rootpass
+          MYSQL_DATABASE: medialert
+          MYSQL_USER: medialert_user
+          MYSQL_PASSWORD: medialert_pass
+        # Mismo puerto que docker-compose.yml, el que usan los e2e
+        ports:
+          - 3307:3306
+        # Espera a que MySQL acepte conexiones por TCP (no solo el arranque interno)
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -prootpass"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=30
+
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # para comparar con main y saber qué archivos cambiaron
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Chequeo de tipos (tsc)
+        run: npx tsc -p tsconfig.build.json --noEmit
+
+      - name: Lint de los archivos cambiados
+        env:
+          EVENTO: ${{ github.event_name }}
+          RAMA_BASE: ${{ github.base_ref }}
+          ANTES: ${{ github.event.before }}
+        run: |
+          if [ "$EVENTO" = "pull_request" ]; then
+            rango="origin/$RAMA_BASE...HEAD"
+          else
+            rango="$ANTES..HEAD"
+          fi
+          mapfile -t archivos < <(git diff --name-only --diff-filter=ACMR "$rango" -- 'src/*.ts' 'test/*.ts')
+          if [ ${#archivos[@]} -eq 0 ]; then
+            echo "No cambió ningún .ts de src/ o test/: no hay nada que revisar."
+            exit 0
+          fi
+          printf 'Reviso %s archivo(s):\n' "${#archivos[@]}"
+          printf '  %s\n' "${archivos[@]}"
+          npx eslint "${archivos[@]}"
+
+      - name: e2e (America/Santiago)
+        run: npm run test:e2e
+
+      - name: e2e (UTC)
+        run: npm run test:e2e:utc
