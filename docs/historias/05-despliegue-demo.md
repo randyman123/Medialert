@@ -147,7 +147,7 @@ Plan propuesto: guardar todo en UTC con `timezone: 'Z'` en `crearOpcionesBaseDat
 
 ## Decisiones (2026-12-23)
 - `crearOpcionesBaseDatos` agrega `timezone: 'Z'`: TypeORM escribe y lee todas las fechas en UTC, igual que los `DEFAULT CURRENT_TIMESTAMP` de la base. Se actualizó lo que espera el test unitario "sin DB_SSL, arma la conexión como hoy y sin ssl" (aprobado por Randy: "como hoy" ahora incluye UTC).
-- `test/e2e-env.ts` fija `TZ: 'America/Santiago'`, como Render, para que el error se vea aunque la máquina esté en UTC.
+- ~~`test/e2e-env.ts` fija `TZ: 'America/Santiago'`, como Render, para que el error se vea aunque la máquina esté en UTC.~~ **Corregido el 2026-12-27 (historia 06d): esto nunca tuvo efecto.** Jest le da a cada archivo de test una copia de `process.env`, y cambiar `TZ` en esa copia no cambia la zona del proceso; Node solo cambia de zona si se toca el `process.env` real. Los e2e de la 05f pasaban porque la máquina de desarrollo ya está en hora de Chile; en una máquina en UTC no habrían reproducido nada. Ahora la zona se fija al lanzar Jest: `npm run test:e2e` con `TZ=America/Santiago` y `npm run test:e2e:utc` con `TZ=UTC` (ver `docs/historias/06-agenda-se-renueva.md`, 06d).
 - Al revisar el plan aparecieron dos consultas que el cambio rompía (solo de la API; el frontend no las usa). Se incluyeron, con un test de caracterización cada una:
   - `GET /bloques-horarios`: `desde` y `hasta` llegaban como texto directo a la consulta; ahora se convierten a `Date` (hora de Chile) antes de consultar.
   - `GET /especialidades/:id/fechas-disponibles`: agrupaba con `DATE(bloque.inicio)` en la base (UTC); ahora calcula el día en el backend con la hora de Chile. La respuesta mantiene el mismo formato (el día a medianoche de Chile).

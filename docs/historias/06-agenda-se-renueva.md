@@ -20,7 +20,7 @@
 - **06a · Completar la agenda al arrancar** (código + e2e; ✅ terminada el 2026-12-27; falta verificarla en producción, en la 06c).
 - **06b · Completar la agenda cada día mientras está despierto, con candado** (código + tests; ✅ terminada el 2026-12-27; falta verificarla en producción, en la 06c).
 - **06c · Verificación a mano en producción** (checklist; en curso: M3 encontró el problema de abajo).
-- **06d · Horas de Chile sin depender de la zona del proceso** (código + tests; agregada el 2026-12-27 tras la 06c; plan aprobado el 2026-12-27; rama `fix/horas-chile`). Decisiones: el borde del día (21:00–24:00 de Chile) se prueba solo con unitarios; el aviso de zona va solo en el log.
+- **06d · Horas de Chile sin depender de la zona del proceso** (código + tests; agregada el 2026-12-27 tras la 06c; plan aprobado el 2026-12-27; rama `fix/horas-chile`; ✅ terminada el 2026-12-27). Decisiones: el borde del día (21:00–24:00 de Chile) se prueba solo con unitarios; el aviso de zona va solo en el log.
 
 ## Hallazgo de la 06c (2026-12-27)
 - Lo que se vio (M3): como paciente, la agenda presencial mostraba horarios desde las 06:00 y 14 por día, en vez de 8 desde las 09:00.
@@ -131,3 +131,34 @@ Como responsable de la demo, quiero comprobar en Render que la agenda se renovó
 
 ## Plan
 - Desplegar, esperar un día (o a que se duerma), abrir la agenda y revisar el último día disponible y las horas. Revisar que el log de Render no tenga advertencias de la renovación.
+
+---
+
+## Historia (06d)
+Como responsable de la demo, quiero que los horarios demo queden a las 09:00 de Chile aunque el proceso corra en otra zona, y que el backend avise si no está en America/Santiago, para que no vuelva a pasar lo del bootstrap del 26-12 sin que nadie lo note.
+
+## Criterios de aceptación
+- [x] Dado un proceso con TZ=UTC, cuando se renueva la agenda o corre el seed, entonces los bloques quedan de 09:00 a 16:30 de Chile, desde el mañana de Chile y por 14 días.
+- [x] Dado un proceso con TZ=UTC, cuando corre el seed, entonces igual crea sus 4 reservas demo.
+- [x] Dado un proceso cuya zona no es America/Santiago, cuando arranca, entonces queda un warning en el log; con America/Santiago, no.
+
+## Decisiones (2026-12-27)
+- Funciones puras en `src/seed/hora-chile.ts`, con Intl y sin dependencias: `fechaHoraChile` (fecha y hora de Chile → instante), `fechaHoraChileDesde` (suma días de calendario, no 24 horas, para no correrse en los cambios de horario), `relojChile` (día y hora de Chile de un instante) e `inicioDeMananaEnChile`. La renovación (`completarBloquesDemo`), "mañana" (`obtenerInicioAgenda`) y la búsqueda de bloques de las reservas demo del seed las usan, en vez de `setHours`/`getHours`/`getDate`.
+- El aviso va en `configurarApp`, junto a los de proxy y Swagger (logger "Zona horaria"). Solo en el log.
+- **Hallazgo al implementar:** dentro de Jest, cambiar `process.env.TZ` no cambia la zona del proceso (cada archivo de test recibe una copia de `process.env`). Se comprobó con un test desechable: en Jest la hora no cambia; en Node puro, sí. Consecuencias:
+  - El primer intento del test e2e en UTC pasó en verde sin cambiar el código. Se descartó sin commit.
+  - El test "con TZ=UTC el seed crea sus 4 reservas" (5f6a29d) en realidad corría en Chile. Se movió, con aprobación, al archivo nuevo (67abd16).
+  - El `TZ` de `test/e2e-env.ts` nunca tuvo efecto: se quitó y se corrigió la nota de la 05f en `docs/historias/05`.
+- Opción A (aprobada): la zona se fija al lanzar Jest. `npm run test:e2e` = `TZ=America/Santiago` (todo menos el archivo UTC); `npm run test:e2e:utc` = `TZ=UTC` con `test/jest-e2e-utc.json`, que corre solo `test/hora-chile-utc.e2e-spec.ts`. Ese archivo falla en `beforeAll` si la zona del proceso no es UTC, para que no pueda pasar en verde sin probar nada.
+- Tests, en este orden. Los rojos fallaron por la razón esperada; los que nacieron en verde se comprobaron con una mutación, revertida después:
+  1. e2e UTC: el seed crea sus 4 reservas demo (caracterización). En UTC de verdad, la mutación `getHours() + 1` deja 1 reserva.
+  2. Unitario: 10-01-2027 09:00 de Chile = 12:00Z. Rojo: la función no existía. Verde mínimo con desfase fijo de 3 horas.
+  3. Unitario: 10-06-2027 09:00 de Chile = 13:00Z (invierno). Rojo: el desfase fijo daba 12:00Z. Verde con Intl.
+  4. Unitario: día del cambio de horario (05-09-2027) 09:00 = 12:00Z. Nace en verde; el desfase del día anterior lo hace fallar (13:00Z).
+  5. Unitario: mañana en Chile desde 2026-12-26T02:30Z (25-12, 23:30 en Chile) = 2026-12-26T03:00Z. Rojo: la función no existía.
+  6. e2e UTC: la renovación deja 12 por día de 09:00 a 16:30 de Chile, en los 14 días desde el mañana de Chile. Rojo real: 06:00–13:30, lo mismo que se vio en producción.
+  7. El test 1 sigue en verde tras el cambio (el seed busca sus bloques con la hora de Chile).
+  8. e2e UTC: al arrancar hay un aviso que nombra America/Santiago. Rojo: no había aviso. Con America/Santiago no hay aviso (`test/zona-horaria-aviso.e2e-spec.ts`, en la suite normal). Nace en verde; avisar siempre lo hace fallar.
+- Los unitarios de `hora-chile` pasan con la zona del proceso en Chile y en UTC.
+- Fuera de alcance: agenda, médicos, especialidades y pastillero siguen usando la hora local (backlog "una función común para el día"). El aviso cubre ese riesgo.
+- Pendiente (06c): recrear TiDB + bootstrap con este código y repetir la verificación con datos (rutas públicas, totales y horas en UTC).
