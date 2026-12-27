@@ -1,4 +1,9 @@
-import { Injectable } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  OnApplicationBootstrap,
+  OnModuleDestroy,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import * as bcrypt from 'bcrypt';
@@ -113,7 +118,10 @@ const DEMO_DAYS_AHEAD = 14;
 const CONTRASENA_PACIENTE_DEMO = 'demo-medialert';
 
 @Injectable()
-export class SeedService {
+export class SeedService implements OnApplicationBootstrap, OnModuleDestroy {
+  private readonly logger = new Logger(SeedService.name);
+  private renovacionEnCurso: Promise<void> | null = null;
+
   constructor(
     @InjectRepository(Usuario)
     private readonly usuariosRepo: Repository<Usuario>,
@@ -138,6 +146,36 @@ export class SeedService {
 
     private readonly configService: ConfigService,
   ) {}
+
+  // No se espera: la primera visita tras despertar en Render no debe esperar
+  // a la renovación. Al cerrar la app sí se espera (onModuleDestroy).
+  onApplicationBootstrap() {
+    this.renovacionEnCurso = this.renovarAgendaDemo().catch(
+      (error: unknown) => {
+        const detalle = error instanceof Error ? error.message : String(error);
+        this.logger.warn(`No se pudo renovar la agenda demo: ${detalle}`);
+      },
+    );
+  }
+
+  async onModuleDestroy() {
+    await this.renovacionEnCurso;
+  }
+
+  // Completa los bloques que falten (desde mañana y por 14 días) de los médicos
+  // demo que ya existan. No crea médicos, usuarios ni reservas.
+  async renovarAgendaDemo() {
+    const nombres = DEMO_SPECIALTIES.flatMap((item) => item.medicos);
+    const medicos = await this.medicosRepo.find({
+      where: { nombreCompleto: In(nombres) },
+    });
+
+    if (medicos.length === 0) {
+      return;
+    }
+
+    await this.crearBloquesDemoSiNoExisten(medicos);
+  }
 
   async ejecutarSeedBase() {
     const centro = await this.crearCentroSiNoExiste();
