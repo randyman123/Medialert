@@ -1,4 +1,4 @@
-import { fechaHoraChile } from './hora-chile';
+import { fechaHoraChile, inicioDeMananaEnChile } from './hora-chile';
 
 // Historia 06d: las horas de Chile se calculan con Intl, sin depender de la
 // zona del proceso. Los instantes esperados van en UTC (Z).
@@ -19,6 +19,15 @@ describe('hora-chile', () => {
   it('el día del cambio de horario (05-09-2027) las 09:00 de Chile son 12:00Z', () => {
     expect(fechaHoraChile(2027, 9, 5, 9, 0).toISOString()).toBe(
       '2027-09-05T12:00:00.000Z',
+    );
+  });
+
+  // El borde del día: a las 23:30 de Chile en UTC ya es el día siguiente.
+  it('mañana en Chile, desde el 25-12 a las 23:30 de Chile (02:30Z del 26), es el 26-12 a las 00:00 de Chile', () => {
+    const ahora = new Date('2026-12-26T02:30:00.000Z');
+
+    expect(inicioDeMananaEnChile(ahora).toISOString()).toBe(
+      '2026-12-26T03:00:00.000Z',
     );
   });
 });
