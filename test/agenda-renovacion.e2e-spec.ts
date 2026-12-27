@@ -147,6 +147,26 @@ describe('Agenda demo: se completa al arrancar (e2e, historia 06a)', () => {
     return resultado;
   }
 
+  // Cada médico demo con 14 × 12 horarios en la ventana y ninguno repetido.
+  async function esperarAgendaCompletaSinRepetidos(ds: DataSource) {
+    const porMedico = await bloquesEnVentana(ds);
+    expect([...porMedico.keys()].sort()).toEqual([...MEDICOS_DEMO].sort());
+    for (const [nombre, bloques] of porMedico) {
+      const claves = bloques.map(
+        (bloque) => `${bloque.inicio.toISOString()}|${bloque.modalidad}`,
+      );
+      expect({
+        nombre,
+        total: bloques.length,
+        distintos: new Set(claves).size,
+      }).toEqual({
+        nombre,
+        total: DIAS_VENTANA * BLOQUES_POR_DIA,
+        distintos: DIAS_VENTANA * BLOQUES_POR_DIA,
+      });
+    }
+  }
+
   afterEach(async () => {
     for (const app of [...apps]) {
       await cerrarApp(app);
@@ -241,21 +261,7 @@ describe('Agenda demo: se completa al arrancar (e2e, historia 06a)', () => {
     await cerrarApp(await arrancarApp('true'));
 
     const app = await arrancarApp('false');
-    const porMedico = await bloquesEnVentana(app.get(DataSource));
-
-    for (const [nombre, bloques] of porMedico) {
-      const claves = bloques.map(
-        (bloque) => `${bloque.inicio.toISOString()}|${bloque.modalidad}`,
-      );
-      expect({ nombre, total: bloques.length }).toEqual({
-        nombre,
-        total: DIAS_VENTANA * BLOQUES_POR_DIA,
-      });
-      expect({ nombre, distintos: new Set(claves).size }).toEqual({
-        nombre,
-        distintos: claves.length,
-      });
-    }
+    await esperarAgendaCompletaSinRepetidos(app.get(DataSource));
   }, 60_000);
 
   it('los horarios reservados siguen reservados y no aparece otro horario a la misma hora', async () => {
@@ -354,26 +360,6 @@ describe('Agenda demo: se completa al arrancar (e2e, historia 06a)', () => {
   }, 60_000);
 
   describe('tarea diaria y candado (historia 06b)', () => {
-    // Cada médico demo con 14 × 12 horarios en la ventana y ninguno repetido.
-    async function esperarAgendaCompletaSinRepetidos(ds: DataSource) {
-      const porMedico = await bloquesEnVentana(ds);
-      expect([...porMedico.keys()].sort()).toEqual([...MEDICOS_DEMO].sort());
-      for (const [nombre, bloques] of porMedico) {
-        const claves = bloques.map(
-          (bloque) => `${bloque.inicio.toISOString()}|${bloque.modalidad}`,
-        );
-        expect({
-          nombre,
-          total: bloques.length,
-          distintos: new Set(claves).size,
-        }).toEqual({
-          nombre,
-          total: DIAS_VENTANA * BLOQUES_POR_DIA,
-          distintos: DIAS_VENTANA * BLOQUES_POR_DIA,
-        });
-      }
-    }
-
     it('dos renovaciones pedidas a la vez comparten la misma promesa y no repiten horarios', async () => {
       await prepararAgendaCorta();
       const app = await arrancarApp('false');
