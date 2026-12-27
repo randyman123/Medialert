@@ -1,0 +1,151 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { INestApplication } from '@nestjs/common';
+import { App } from 'supertest/types';
+import { DataSource, In, MoreThanOrEqual } from 'typeorm';
+import { AppModule } from './../src/app.module';
+import { configurarApp } from './../src/configurar-app';
+import { SeedService } from './../src/seed/seed.service';
+import { BloqueHorario } from './../src/bloques-horarios/entities/bloques-horario.entity';
+import { Medico } from './../src/medicos/entities/medico.entity';
+import { Reserva } from './../src/reservas/entities/reserva.entity';
+import { fijarVariableEntorno } from './fijar-variable-entorno';
+
+// Los médicos que crea el seed (DEMO_SPECIALTIES en seed.service.ts).
+const MEDICOS_DEMO = [
+  'Dr. Demo MediAlert',
+  'Dra. Catalina Rojas',
+  'Dr. Matías González',
+  'Dra. Valentina Herrera',
+  'Dr. Nicolás Fuentes',
+  'Dra. Antonia Morales',
+];
+
+const DIAS_VENTANA = 14;
+const BLOQUES_POR_DIA = 12;
+
+// test/e2e-env.ts fija TZ=America/Santiago: las horas locales son de Chile.
+const inicioDelDia = (diasDesdeHoy: number) => {
+  const fecha = new Date();
+  fecha.setHours(0, 0, 0, 0);
+  fecha.setDate(fecha.getDate() + diasDesdeHoy);
+  return fecha;
+};
+
+const claveDia = (fecha: Date) =>
+  `${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, '0')}-${String(fecha.getDate()).padStart(2, '0')}`;
+
+describe('Agenda demo: se completa al arrancar (e2e, historia 06a)', () => {
+  const renovacionOriginal = process.env.AGENDA_RENOVACION_ENABLED;
+  const apps: INestApplication<App>[] = [];
+
+  async function arrancarApp(renovacion: string | undefined) {
+    fijarVariableEntorno('AGENDA_RENOVACION_ENABLED', renovacion);
+    const moduleFixture: TestingModule = await Test.createTestingModule({
+      imports: [AppModule],
+    }).compile();
+    const app = moduleFixture.createNestApplication<INestApplication<App>>();
+    configurarApp(app);
+    await app.init();
+    apps.push(app);
+    return app;
+  }
+
+  // Cerrar la app espera a que termine la renovación (decisión b de la 06a).
+  async function cerrarApp(app: INestApplication<App>) {
+    await app.close();
+    apps.splice(apps.indexOf(app), 1);
+  }
+
+  const medicosDemo = (ds: DataSource) =>
+    ds.getRepository(Medico).find({
+      where: { nombreCompleto: In(MEDICOS_DEMO) },
+    });
+
+  // Demo creada por el seed, pero con horarios solo hasta mañana: se borran
+  // los bloques libres desde pasado mañana (los reservados se quedan).
+  async function prepararAgendaCorta() {
+    const app = await arrancarApp('false');
+    const ds = app.get(DataSource);
+    await app.get(SeedService).ejecutarSeedBase();
+
+    const medicos = await medicosDemo(ds);
+    const bloques = await ds.getRepository(BloqueHorario).find({
+      where: {
+        medico: { id: In(medicos.map((medico) => medico.id)) },
+        inicio: MoreThanOrEqual(inicioDelDia(2)),
+      },
+    });
+    const reservas = await ds.getRepository(Reserva).find({
+      where: {
+        bloqueHorario: { id: In(bloques.map((bloque) => bloque.id)) },
+      },
+    });
+    const reservados = new Set(
+      reservas.map((reserva) => reserva.bloqueHorario.id),
+    );
+    const libres = bloques.filter((bloque) => !reservados.has(bloque.id));
+    await ds
+      .getRepository(BloqueHorario)
+      .delete(libres.map((bloque) => bloque.id));
+
+    await cerrarApp(app);
+  }
+
+  // Bloques de cada médico demo en la ventana (desde mañana y por 14 días).
+  async function bloquesEnVentana(ds: DataSource) {
+    const medicos = await medicosDemo(ds);
+    const resultado = new Map<string, BloqueHorario[]>();
+    for (const medico of medicos) {
+      const bloques = await ds.getRepository(BloqueHorario).find({
+        where: {
+          medico: { id: medico.id },
+          inicio: MoreThanOrEqual(inicioDelDia(1)),
+        },
+        order: { inicio: 'ASC' },
+      });
+      resultado.set(
+        medico.nombreCompleto,
+        bloques.filter(
+          (bloque) => bloque.inicio < inicioDelDia(1 + DIAS_VENTANA),
+        ),
+      );
+    }
+    return resultado;
+  }
+
+  afterEach(async () => {
+    for (const app of [...apps]) {
+      await cerrarApp(app);
+    }
+    fijarVariableEntorno('AGENDA_RENOVACION_ENABLED', renovacionOriginal);
+  });
+
+  it('con la agenda demo solo hasta mañana, al arrancar cada médico demo queda con 12 horarios por día en los 14 días desde mañana', async () => {
+    await prepararAgendaCorta();
+
+    await cerrarApp(await arrancarApp('true'));
+
+    const app = await arrancarApp('false');
+    const porMedico = await bloquesEnVentana(app.get(DataSource));
+
+    expect([...porMedico.keys()].sort()).toEqual([...MEDICOS_DEMO].sort());
+    const diasEsperados = Array.from({ length: DIAS_VENTANA }, (_, i) =>
+      claveDia(inicioDelDia(1 + i)),
+    );
+    for (const [nombre, bloques] of porMedico) {
+      const porDia = new Map<string, number>();
+      for (const bloque of bloques) {
+        const dia = claveDia(bloque.inicio);
+        porDia.set(dia, (porDia.get(dia) ?? 0) + 1);
+      }
+      expect({ nombre, dias: [...porDia.keys()] }).toEqual({
+        nombre,
+        dias: diasEsperados,
+      });
+      expect({ nombre, porDia: [...new Set(porDia.values())] }).toEqual({
+        nombre,
+        porDia: [BLOQUES_POR_DIA],
+      });
+    }
+  }, 60_000);
+});
