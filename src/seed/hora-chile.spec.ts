@@ -14,4 +14,11 @@ describe('hora-chile', () => {
       '2027-06-10T13:00:00.000Z',
     );
   });
+
+  // En Chile el cambio de horario es a medianoche: ese día ya es UTC−3.
+  it('el día del cambio de horario (05-09-2027) las 09:00 de Chile son 12:00Z', () => {
+    expect(fechaHoraChile(2027, 9, 5, 9, 0).toISOString()).toBe(
+      '2027-09-05T12:00:00.000Z',
+    );
+  });
 });
