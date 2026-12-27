@@ -410,5 +410,17 @@ describe('Agenda demo: se completa al arrancar (e2e, historia 06a)', () => {
       const app = await arrancarApp('false');
       await esperarAgendaCompletaSinRepetidos(app.get(DataSource));
     }, 60_000);
+
+    it('la tarea diaria corrida dos veces el mismo día no repite horarios', async () => {
+      const app = await arrancarApp('true');
+      const agenda = app.get(AgendaDemoService);
+      await agenda.renovarAgendaDemo();
+      await prepararAgendaCorta();
+
+      await agenda.renovarAgendaDiaria();
+      await agenda.renovarAgendaDiaria();
+
+      await esperarAgendaCompletaSinRepetidos(app.get(DataSource));
+    }, 60_000);
   });
 });
