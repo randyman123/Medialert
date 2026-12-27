@@ -1,0 +1,11 @@
+import { fechaHoraChile } from './hora-chile';
+
+// Historia 06d: las horas de Chile se calculan con Intl, sin depender de la
+// zona del proceso. Los instantes esperados van en UTC (Z).
+describe('hora-chile', () => {
+  it('el 10-01-2027 a las 09:00 de Chile (verano, UTC−3) es 12:00Z', () => {
+    expect(fechaHoraChile(2027, 1, 10, 9, 0).toISOString()).toBe(
+      '2027-01-10T12:00:00.000Z',
+    );
+  });
+});
