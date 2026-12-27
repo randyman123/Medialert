@@ -64,6 +64,11 @@ export class AgendaDemoService
     await this.renovacionEnCurso?.catch(() => undefined);
   }
 
+  // Tarea diaria (06b): cubre el caso de que la app pase días despierta.
+  renovarAgendaDiaria() {
+    return this.renovarAgendaDemo();
+  }
+
   // Candado en memoria (06b): si ya hay una renovación en curso, se devuelve
   // esa misma promesa en vez de correr otra. Al terminar, bien o mal, se suelta.
   renovarAgendaDemo(): Promise<void> {
