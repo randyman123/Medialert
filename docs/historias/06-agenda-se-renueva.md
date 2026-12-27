@@ -1,6 +1,6 @@
 # Historia 06: la agenda demo se renueva sola
 
-> Estado: **en curso** (aprobada el 2026-12-26; 06a terminada el 2026-12-27). Orden 06a → 06b → 06c. Rama `feat/agenda-se-renueva`.
+> Estado: **en curso** (aprobada el 2026-12-26; 06a y 06b terminadas el 2026-12-27). Orden 06a → 06b → 06c. Rama `feat/agenda-se-renueva`.
 > Decisiones (2026-12-26): opción A (completar al arrancar) + una tarea diaria interna, las dos con la misma función, que solo crea lo que falta. Ventana: desde mañana y por 14 días, igual que el seed. Las reservas demo quedan fuera (van al backlog). Se acepta la sugerencia 1: el seed usa la misma función de bloques. La sugerencia 2 (regla única en la base) va al backlog. Se agrega a la 06b un criterio: el arranque y la tarea diaria no corren la función dos veces en paralelo (candado en memoria).
 > Contexto: el último bootstrap en producción fue el 2026-12-26. Pasados 14 días, la demo se queda sin horarios. En Render gratis el servicio se duerme cuando no tiene visitas, así que un cron interno no corre mientras duerme.
 
@@ -18,7 +18,7 @@
 
 ## División
 - **06a · Completar la agenda al arrancar** (código + e2e; ✅ terminada el 2026-12-27; falta verificarla en producción, en la 06c).
-- **06b · Completar la agenda cada día mientras está despierto, con candado** (código + tests).
+- **06b · Completar la agenda cada día mientras está despierto, con candado** (código + tests; ✅ terminada el 2026-12-27; falta verificarla en producción, en la 06c).
 - **06c · Verificación a mano en producción** (checklist).
 
 ## Backlog (para el tracker)
@@ -77,14 +77,30 @@ Como responsable de la demo, quiero que al arrancar el backend se creen los día
 Como responsable de la demo, quiero que la agenda también se complete una vez al día mientras el servicio sigue despierto, para que no se acabe si la demo tiene visitas seguidas.
 
 ## Criterios de aceptación
-- [ ] Dado el servicio despierto desde hace días, cuando llega la hora diaria (madrugada de Chile), entonces se completan los horarios que faltan, igual que al arrancar.
-- [ ] Dado que la tarea diaria corre el mismo día en que el backend arrancó, cuando termina, entonces no hay horarios repetidos.
-- [ ] Dado que la renovación ya está corriendo (por el arranque o por la tarea diaria), cuando se pide otra vez, entonces no corre una segunda en paralelo (candado en memoria) y no aparecen horarios repetidos.
+- [x] Dado el servicio despierto desde hace días, cuando llega la hora diaria (madrugada de Chile), entonces se completan los horarios que faltan, igual que al arrancar.
+- [x] Dado que la tarea diaria corre el mismo día en que el backend arrancó, cuando termina, entonces no hay horarios repetidos.
+- [x] Dado que la renovación ya está corriendo (por el arranque o por la tarea diaria), cuando se pide otra vez, entonces no corre una segunda en paralelo (candado en memoria) y no aparecen horarios repetidos.
 
 ## Plan
 - Una tarea diaria con zona `America/Santiago` que llama a la misma función de la 06a.
 - Un candado en memoria: si ya hay una renovación en curso, la segunda llamada no arranca otra.
 - Tests que llaman a la tarea directamente (sin esperar al reloj), más uno que pide dos renovaciones a la vez.
+
+## Decisiones (2026-12-27)
+- El interruptor `AGENDA_RENOVACION_ENABLED=false` apaga también la tarea diaria.
+- La tarea (`renovar-agenda-demo`) corre a las **03:15 hora de Chile** (`@Cron('15 3 * * *', { timeZone: 'America/Santiago' })`), y no a medianoche: en Chile el cambio de horario es a las 00:00.
+- Candado: si ya hay una renovación en curso, la segunda llamada devuelve **esa misma promesa**: no corre otra ni se salta sin más. Así el cierre (`onModuleDestroy`) puede esperarla. Al terminar, bien o mal, se suelta. Arranque y tarea comparten el mismo warning si la renovación falla.
+- El interruptor se lee **una vez, al crear el servicio** (aprobado por Randy). Apareció al implementarlo: dos tests arrancan una app con `true` y luego otra con `false`, y como `process.env` es compartido, la primera empezaba a ver `false`. En producción la variable no cambia mientras corre la app. No se cambiaron los tests.
+- Orden de los tests: el 3 (la tarea) se hizo antes que el 2 (cruzados), porque sin la tarea el 2 solo fallaba por compilación.
+- Tests (`describe` "tarea diaria y candado" en `test/agenda-renovacion.e2e-spec.ts`). Los rojos fallaron por la razón esperada; los que nacieron en verde se comprobaron con una mutación, revertida después:
+  1. Dos renovaciones pedidas a la vez comparten la misma promesa y no repiten horarios. Rojo: 323 horarios en vez de 168 (rojo estable en dos corridas).
+  2. La tarea diaria completa los 14 días desde mañana con la app despierta. Rojo: la tarea no existía.
+  3. Si la tarea llega mientras corre la renovación del arranque, no se repiten horarios. Nace en verde; sin candado falla (323).
+  4. La tarea dos veces el mismo día no repite. Nace en verde; sin revisar los existentes falla (349).
+  5. La tarea está programada a las 03:15 de Chile (leída de `SchedulerRegistry`). Rojo: no había tarea con ese nombre.
+  6. Con el interruptor apagado, la tarea no crea nada. Rojo: creó 1008 cuando quedaban 76.
+- Refactors, con e2e 24 suites / 158 tests antes y después: warning compartido entre el arranque y la tarea; el test de "arrancar dos veces" usa `esperarAgendaCompletaSinRepetidos`; el `describe` principal pasa a llamarse "historia 06".
+- Sin test: el warning cuando la renovación falla.
 
 ## Fuera de alcance
 - Job externo, pings para mantener el servicio despierto, ruta nueva.
