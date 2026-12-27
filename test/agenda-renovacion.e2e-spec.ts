@@ -94,6 +94,25 @@ describe('Agenda demo: se completa al arrancar (e2e, historia 06a)', () => {
     return quedan;
   }
 
+  // Base compartida: otros e2e pueden haber creado la demo. Se borra
+  // (reservas → bloques → médicos); el seed la vuelve a crear si otro la usa.
+  async function borrarDemo(ds: DataSource) {
+    const idsMedicos = (await medicosDemo(ds)).map((medico) => medico.id);
+    if (idsMedicos.length === 0) {
+      return;
+    }
+    const reservas = await ds.getRepository(Reserva).find({
+      where: { medico: { id: In(idsMedicos) } },
+    });
+    await ds
+      .getRepository(Reserva)
+      .delete(reservas.map((reserva) => reserva.id));
+    await ds
+      .getRepository(BloqueHorario)
+      .delete({ medico: { id: In(idsMedicos) } });
+    await ds.getRepository(Medico).delete(idsMedicos);
+  }
+
   async function contarBloquesDemo(ds: DataSource) {
     const medicos = await medicosDemo(ds);
     return ds.getRepository(BloqueHorario).count({
@@ -273,24 +292,9 @@ describe('Agenda demo: se completa al arrancar (e2e, historia 06a)', () => {
   }, 60_000);
 
   it('sin médicos demo (base sin bootstrap), al arrancar no se crean médicos, usuarios ni horarios', async () => {
-    // Base compartida: otros e2e pueden haber creado la demo. Se borra
-    // (reservas → bloques → médicos); el seed la vuelve a crear si otro la usa.
     const preparacion = await arrancarApp('false');
     const ds = preparacion.get(DataSource);
-    const medicos = await medicosDemo(ds);
-    const idsMedicos = medicos.map((medico) => medico.id);
-    if (idsMedicos.length > 0) {
-      const reservas = await ds.getRepository(Reserva).find({
-        where: { medico: { id: In(idsMedicos) } },
-      });
-      await ds
-        .getRepository(Reserva)
-        .delete(reservas.map((reserva) => reserva.id));
-      await ds
-        .getRepository(BloqueHorario)
-        .delete({ medico: { id: In(idsMedicos) } });
-      await ds.getRepository(Medico).delete(idsMedicos);
-    }
+    await borrarDemo(ds);
     const contar = async (dataSource: DataSource) => ({
       medicos: await dataSource.getRepository(Medico).count(),
       usuarios: await dataSource.getRepository(Usuario).count(),
@@ -307,20 +311,7 @@ describe('Agenda demo: se completa al arrancar (e2e, historia 06a)', () => {
 
   it('el seed sigue respondiendo los mismos números de la agenda demo (primera vez y repetido)', async () => {
     const app = await arrancarApp('false');
-    const ds = app.get(DataSource);
-    const idsMedicos = (await medicosDemo(ds)).map((medico) => medico.id);
-    if (idsMedicos.length > 0) {
-      const reservas = await ds.getRepository(Reserva).find({
-        where: { medico: { id: In(idsMedicos) } },
-      });
-      await ds
-        .getRepository(Reserva)
-        .delete(reservas.map((reserva) => reserva.id));
-      await ds
-        .getRepository(BloqueHorario)
-        .delete({ medico: { id: In(idsMedicos) } });
-      await ds.getRepository(Medico).delete(idsMedicos);
-    }
+    await borrarDemo(app.get(DataSource));
     const seed = app.get(SeedService);
 
     const primera = await seed.ejecutarSeedBase();
