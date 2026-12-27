@@ -60,3 +60,17 @@ export function fechaHoraChile(
   const estimado = relojComoUtc - desfaseChileMs(new Date(relojComoUtc));
   return new Date(relojComoUtc - desfaseChileMs(new Date(estimado)));
 }
+
+// Medianoche de mañana en Chile, contado desde el día de Chile de `ahora`.
+export function inicioDeMananaEnChile(ahora: Date): Date {
+  const hoy = partesEnChile(ahora);
+  // Date.UTC solo para sumar un día de calendario (cambio de mes o año).
+  const manana = new Date(Date.UTC(hoy.anio, hoy.mes - 1, hoy.dia + 1));
+  return fechaHoraChile(
+    manana.getUTCFullYear(),
+    manana.getUTCMonth() + 1,
+    manana.getUTCDate(),
+    0,
+    0,
+  );
+}
