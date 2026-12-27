@@ -27,12 +27,18 @@ export function calcularFechaFinTratamientoCompleta(medicamento: Pastillero) {
   return fechaFin;
 }
 
-export function calcularProximaDosis(medicamento: Pastillero, ahora = new Date()) {
+export function calcularProximaDosis(
+  medicamento: Pastillero,
+  ahora = new Date(),
+) {
   if (!medicamento.activo || !medicamento.alarmaActiva) {
     return null;
   }
 
-  const inicio = combinarFechaYHora(medicamento.fechaInicio, medicamento.horaInicio);
+  const inicio = combinarFechaYHora(
+    medicamento.fechaInicio,
+    medicamento.horaInicio,
+  );
   const finTratamiento = calcularFechaFinTratamientoCompleta(medicamento);
 
   if (ahora <= inicio) {
@@ -42,7 +48,9 @@ export function calcularProximaDosis(medicamento: Pastillero, ahora = new Date()
   const frecuenciaMs = medicamento.frecuenciaHoras * 60 * 60 * 1000;
   const transcurrido = ahora.getTime() - inicio.getTime();
   const dosisTranscurridas = Math.floor(transcurrido / frecuenciaMs) + 1;
-  const proxima = new Date(inicio.getTime() + dosisTranscurridas * frecuenciaMs);
+  const proxima = new Date(
+    inicio.getTime() + dosisTranscurridas * frecuenciaMs,
+  );
 
   if (proxima > finTratamiento) {
     return null;

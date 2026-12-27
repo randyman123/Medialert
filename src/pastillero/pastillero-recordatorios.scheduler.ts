@@ -3,9 +3,7 @@ import { Cron, CronExpression } from '@nestjs/schedule';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import {
-  NotificationService,
-} from '../notificaciones/notification.service';
+import { NotificationService } from '../notificaciones/notification.service';
 import type { MedicationReminderNotification } from '../notificaciones/notification.service';
 import { Pastillero } from './entities/pastillero.entity';
 import { RecordatorioMedicamento } from './entities/recordatorio-medicamento.entity';
@@ -58,9 +56,8 @@ export class PastilleroRecordatoriosScheduler {
 
       for (const evento of eventos) {
         const payload = this.construirNotificationPayload(evento);
-        const availability = this.notificationService.canSendMedicationReminder(
-          payload,
-        );
+        const availability =
+          this.notificationService.canSendMedicationReminder(payload);
 
         if (!availability.allowed) {
           continue;
@@ -72,9 +69,8 @@ export class PastilleroRecordatoriosScheduler {
           continue;
         }
 
-        const resultado = await this.notificationService.sendMedicationReminder(
-          payload,
-        );
+        const resultado =
+          await this.notificationService.sendMedicationReminder(payload);
 
         if (!resultado.delivered) {
           continue;
@@ -138,7 +134,10 @@ export class PastilleroRecordatoriosScheduler {
 
   private obtenerEventosPendientes(medicamento: Pastillero, ahora: Date) {
     const frecuenciaMs = medicamento.frecuenciaHoras * 60 * 60 * 1000;
-    const inicio = combinarFechaYHora(medicamento.fechaInicio, medicamento.horaInicio);
+    const inicio = combinarFechaYHora(
+      medicamento.fechaInicio,
+      medicamento.horaInicio,
+    );
     const finTratamiento = calcularFechaFinTratamientoCompleta(medicamento);
     const minutosAntes = medicamento.recordarMinutosAntes ?? 0;
     const anticipacionMs = minutosAntes * 60 * 1000;
@@ -159,7 +158,9 @@ export class PastilleroRecordatoriosScheduler {
     const eventos: EventoRecordatorioPendiente[] = [];
 
     for (let indice = indiceMinimo; indice <= indiceMaximo; indice += 1) {
-      const fechaDosisProgramada = new Date(inicio.getTime() + indice * frecuenciaMs);
+      const fechaDosisProgramada = new Date(
+        inicio.getTime() + indice * frecuenciaMs,
+      );
 
       if (fechaDosisProgramada > finTratamiento) {
         break;
@@ -169,10 +170,7 @@ export class PastilleroRecordatoriosScheduler {
         fechaDosisProgramada.getTime() - anticipacionMs,
       );
 
-      if (
-        fechaRecordatorio < ventanaInicio ||
-        fechaRecordatorio > ventanaFin
-      ) {
+      if (fechaRecordatorio < ventanaInicio || fechaRecordatorio > ventanaFin) {
         continue;
       }
 

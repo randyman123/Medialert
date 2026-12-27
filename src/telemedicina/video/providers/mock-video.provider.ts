@@ -6,9 +6,7 @@ import {
 } from '../video.types';
 
 @Injectable()
-export class MockTelemedicinaVideoProvider
-  implements TelemedicinaVideoProvider
-{
+export class MockTelemedicinaVideoProvider implements TelemedicinaVideoProvider {
   readonly name = 'mock' as const;
   private readonly logger = new Logger(MockTelemedicinaVideoProvider.name);
 

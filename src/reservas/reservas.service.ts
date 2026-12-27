@@ -45,11 +45,7 @@ export class ReservasService {
   }
 
   async crearTelemedicina(dto: DatosReservaTelemedicina, usuario: JwtUsuario) {
-    return this.crearConModalidad(
-      dto,
-      usuario,
-      ModalidadAtencion.TELEMEDICINA,
-    );
+    return this.crearConModalidad(dto, usuario, ModalidadAtencion.TELEMEDICINA);
   }
 
   private async crearConModalidad(
@@ -94,9 +90,9 @@ export class ReservasService {
           motivo: dto.motivo,
           modalidad,
           linkTelemedicina:
-            'linkTelemedicina' in dto ? dto.linkTelemedicina ?? null : null,
+            'linkTelemedicina' in dto ? (dto.linkTelemedicina ?? null) : null,
           observaciones:
-            'observaciones' in dto ? dto.observaciones ?? null : null,
+            'observaciones' in dto ? (dto.observaciones ?? null) : null,
         });
 
         return manager.save(Reserva, reserva);
@@ -148,9 +144,7 @@ export class ReservasService {
 
     if (!reserva) throw new NotFoundException('Reserva no encontrada');
     if (reserva.paciente.id !== paciente.id) {
-      throw new ForbiddenException(
-        'No autorizado para cancelar esta reserva',
-      );
+      throw new ForbiddenException('No autorizado para cancelar esta reserva');
     }
     if (reserva.estado === 'CANCELADA') return reserva;
 
@@ -211,7 +205,10 @@ export class ReservasService {
     });
   }
 
-  private async buscarPacienteAutenticado(usuario: { id: number; rol?: string }) {
+  private async buscarPacienteAutenticado(usuario: {
+    id: number;
+    rol?: string;
+  }) {
     if (usuario.rol && usuario.rol !== 'PACIENTE') {
       throw new ForbiddenException(
         'Solo pacientes pueden gestionar reservas propias',

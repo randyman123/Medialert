@@ -16,7 +16,7 @@ export class MetaWhatsAppProvider implements WhatsAppProvider {
   isAvailable() {
     return Boolean(
       this.configService.get<string>('WHATSAPP_META_ACCESS_TOKEN') &&
-        this.configService.get<string>('WHATSAPP_META_PHONE_NUMBER_ID'),
+      this.configService.get<string>('WHATSAPP_META_PHONE_NUMBER_ID'),
     );
   }
 

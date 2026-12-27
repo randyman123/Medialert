@@ -39,18 +39,19 @@ export class PastilleroController {
 
   @Post()
   @Roles(RolUsuario.PACIENTE)
-  @ApiOperation({ summary: 'Registrar un medicamento del paciente autenticado' })
+  @ApiOperation({
+    summary: 'Registrar un medicamento del paciente autenticado',
+  })
   @ApiCreatedResponse({ type: MedicamentoResponseDto })
-  crear(
-    @Body() dto: CrearMedicamentoDto,
-    @Req() req: { usuario: JwtUsuario },
-  ) {
+  crear(@Body() dto: CrearMedicamentoDto, @Req() req: { usuario: JwtUsuario }) {
     return this.pastilleroService.crear(dto, req.usuario);
   }
 
   @Get('mis')
   @Roles(RolUsuario.PACIENTE)
-  @ApiOperation({ summary: 'Listar medicamentos activos del paciente autenticado' })
+  @ApiOperation({
+    summary: 'Listar medicamentos activos del paciente autenticado',
+  })
   @ApiOkResponse({ type: MedicamentoResponseDto, isArray: true })
   listarMis(@Req() req: { usuario: JwtUsuario }) {
     return this.pastilleroService.listarMisActivos(req.usuario);

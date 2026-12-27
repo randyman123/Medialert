@@ -16,8 +16,8 @@ export class TwilioWhatsAppProvider implements WhatsAppProvider {
   isAvailable() {
     return Boolean(
       this.configService.get<string>('WHATSAPP_TWILIO_ACCOUNT_SID') &&
-        this.configService.get<string>('WHATSAPP_TWILIO_AUTH_TOKEN') &&
-        this.configService.get<string>('WHATSAPP_TWILIO_FROM'),
+      this.configService.get<string>('WHATSAPP_TWILIO_AUTH_TOKEN') &&
+      this.configService.get<string>('WHATSAPP_TWILIO_FROM'),
     );
   }
 

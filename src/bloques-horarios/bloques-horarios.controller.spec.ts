@@ -11,7 +11,9 @@ describe('BloquesHorariosController', () => {
       providers: [BloquesHorariosService],
     }).compile();
 
-    controller = module.get<BloquesHorariosController>(BloquesHorariosController);
+    controller = module.get<BloquesHorariosController>(
+      BloquesHorariosController,
+    );
   });
 
   it('should be defined', () => {
