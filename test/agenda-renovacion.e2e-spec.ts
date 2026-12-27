@@ -1,10 +1,5 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { INestApplication } from '@nestjs/common';
 import { SchedulerRegistry } from '@nestjs/schedule';
-import { App } from 'supertest/types';
 import { DataSource, In, MoreThanOrEqual } from 'typeorm';
-import { AppModule } from './../src/app.module';
-import { configurarApp } from './../src/configurar-app';
 import { SeedService } from './../src/seed/seed.service';
 import { AgendaDemoService } from './../src/seed/agenda-demo.service';
 import { BloqueHorario } from './../src/bloques-horarios/entities/bloques-horario.entity';
@@ -12,21 +7,18 @@ import { Medico } from './../src/medicos/entities/medico.entity';
 import { Reserva } from './../src/reservas/entities/reserva.entity';
 import { Usuario } from './../src/usuarios/entities/usuario.entity';
 import { fijarVariableEntorno } from './fijar-variable-entorno';
-
-// Los médicos que crea el seed (DEMO_SPECIALTIES en seed.service.ts).
-const MEDICOS_DEMO = [
-  'Dr. Demo MediAlert',
-  'Dra. Catalina Rojas',
-  'Dr. Matías González',
-  'Dra. Valentina Herrera',
-  'Dr. Nicolás Fuentes',
-  'Dra. Antonia Morales',
-];
+import {
+  MEDICOS_DEMO,
+  borrarDemo,
+  crearArranqueDeApps,
+  medicosDemo,
+} from './agenda-demo-helpers';
 
 const DIAS_VENTANA = 14;
 const BLOQUES_POR_DIA = 12;
 
-// test/e2e-env.ts fija TZ=America/Santiago: las horas locales son de Chile.
+// "npm run test:e2e" lanza Jest con TZ=America/Santiago: las horas locales
+// son de Chile (dentro de Jest no se puede cambiar la zona; ver la 06d).
 // Se usa el "hoy" real (decisión de la 06a). Si una corrida cruza la
 // medianoche de Chile, el test y el backend pueden calcular "mañana" distinto
 // y fallar esa vez: volver a correrlo. No se simula la fecha a propósito.
@@ -42,30 +34,7 @@ const claveDia = (fecha: Date) =>
 
 describe('Agenda demo: se renueva sola (e2e, historia 06)', () => {
   const renovacionOriginal = process.env.AGENDA_RENOVACION_ENABLED;
-  const apps: INestApplication<App>[] = [];
-
-  async function arrancarApp(renovacion: string | undefined) {
-    fijarVariableEntorno('AGENDA_RENOVACION_ENABLED', renovacion);
-    const moduleFixture: TestingModule = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
-    const app = moduleFixture.createNestApplication<INestApplication<App>>();
-    configurarApp(app);
-    await app.init();
-    apps.push(app);
-    return app;
-  }
-
-  // Cerrar la app espera a que termine la renovación (decisión b de la 06a).
-  async function cerrarApp(app: INestApplication<App>) {
-    await app.close();
-    apps.splice(apps.indexOf(app), 1);
-  }
-
-  const medicosDemo = (ds: DataSource) =>
-    ds.getRepository(Medico).find({
-      where: { nombreCompleto: In(MEDICOS_DEMO) },
-    });
+  const { arrancarApp, cerrarApp, cerrarTodas } = crearArranqueDeApps();
 
   // Demo creada por el seed, pero con horarios solo hasta mañana: se borran
   // los bloques libres desde pasado mañana (los reservados se quedan).
@@ -97,25 +66,6 @@ describe('Agenda demo: se renueva sola (e2e, historia 06)', () => {
     const quedan = await contarBloquesDemo(ds);
     await cerrarApp(app);
     return quedan;
-  }
-
-  // Base compartida: otros e2e pueden haber creado la demo. Se borra
-  // (reservas → bloques → médicos); el seed la vuelve a crear si otro la usa.
-  async function borrarDemo(ds: DataSource) {
-    const idsMedicos = (await medicosDemo(ds)).map((medico) => medico.id);
-    if (idsMedicos.length === 0) {
-      return;
-    }
-    const reservas = await ds.getRepository(Reserva).find({
-      where: { medico: { id: In(idsMedicos) } },
-    });
-    await ds
-      .getRepository(Reserva)
-      .delete(reservas.map((reserva) => reserva.id));
-    await ds
-      .getRepository(BloqueHorario)
-      .delete({ medico: { id: In(idsMedicos) } });
-    await ds.getRepository(Medico).delete(idsMedicos);
   }
 
   async function contarBloquesDemo(ds: DataSource) {
@@ -168,9 +118,7 @@ describe('Agenda demo: se renueva sola (e2e, historia 06)', () => {
   }
 
   afterEach(async () => {
-    for (const app of [...apps]) {
-      await cerrarApp(app);
-    }
+    await cerrarTodas();
     fijarVariableEntorno('AGENDA_RENOVACION_ENABLED', renovacionOriginal);
   });
 

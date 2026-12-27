@@ -18,10 +18,11 @@ npx eslint "src/**/*.ts"      # lint without writing; `npm run lint` runs with -
 npm test                      # jest, rootDir=src, *.spec.ts
 npx jest src/reservas/reservas.service.spec.ts   # single file
 npx jest -t "nombre del test"                    # single test by name
-npm run test:e2e              # test/jest-e2e.json; boots full AppModule against MySQL (needs docker compose up)
+npm run test:e2e              # TZ=America/Santiago + test/jest-e2e.json; boots full AppModule against MySQL (needs docker compose up)
+npm run test:e2e:utc          # TZ=UTC + test/jest-e2e-utc.json; runs only test/hora-chile-utc.e2e-spec.ts
 ```
 
-E2E setup: `test/e2e-env.ts` forces all env vars (DB `medialert_test`, fake `AWS_*`, mock providers, temp `STORAGE_BASE_DIR`) over `.env`, so the e2e never touches the dev DB or real services. `test/global-setup-e2e.ts` drops and recreates `medialert_test` as MySQL root (`rootpass` from docker-compose, override with `E2E_DB_ROOT_PASS`) and refuses any DB name not ending in `_test`. LocalStack is not needed. Every e2e spec must `app.close()` in `afterAll`, or Jest hangs on the open MySQL pool and the `@Cron` scheduler.
+E2E setup: `test/e2e-env.ts` forces all env vars (DB `medialert_test`, fake `AWS_*`, mock providers, temp `STORAGE_BASE_DIR`) over `.env`, so the e2e never touches the dev DB or real services. Except `TZ`: Jest gives each test file a copy of `process.env`, so setting `TZ` there (or in a test) does not change the process time zone. The npm scripts set it when launching Jest, so run the e2e through them. `test/hora-chile-utc.e2e-spec.ts` fails if the process is not in UTC, and the main config ignores it. `test/global-setup-e2e.ts` drops and recreates `medialert_test` as MySQL root (`rootpass` from docker-compose, override with `E2E_DB_ROOT_PASS`) and refuses any DB name not ending in `_test`. LocalStack is not needed. Every e2e spec must `app.close()` in `afterAll`, or Jest hangs on the open MySQL pool and the `@Cron` scheduler.
 
 Frontend (`cd frontend`):
 

@@ -16,9 +16,10 @@ export const BASE_DATOS_TEST = 'medialert_test';
 const variablesE2e: Record<string, string> = {
   NODE_ENV: 'test',
 
-  // Hora de Chile, como Render. Así los errores de zona horaria (base en UTC)
-  // se ven también en una máquina que ya esté en UTC.
-  TZ: 'America/Santiago',
+  // Sin TZ aquí: Jest le da a cada archivo de test una copia de process.env,
+  // y cambiar TZ en esa copia NO cambia la zona del proceso (historia 06d).
+  // La zona se fija al lanzar Jest: "test:e2e" con America/Santiago (como
+  // Render) y "test:e2e:utc" con UTC, en package.json.
 
   // MySQL de docker-compose, pero en una base separada
   DB_HOST: 'localhost',

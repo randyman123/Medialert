@@ -19,6 +19,7 @@ import {
   DEMO_SPECIALTIES,
   obtenerInicioAgenda,
 } from './datos-demo';
+import { fechaHoraChileDesde, relojChile } from './hora-chile';
 
 interface DemoReservationDefinition {
   offsetDia: number;
@@ -421,13 +422,14 @@ export class SeedService {
     bloques: BloqueHorario[],
     definition: DemoReservationDefinition,
   ) {
-    const fechaObjetivo = obtenerInicioAgenda();
-    fechaObjetivo.setDate(fechaObjetivo.getDate() + definition.offsetDia);
-    const fechaClave = this.formatDateKey(fechaObjetivo);
+    // Día y hora de Chile, aunque el proceso corra en otra zona (06d).
+    const fechaClave = relojChile(
+      fechaHoraChileDesde(obtenerInicioAgenda(), definition.offsetDia, 0, 0),
+    ).dia;
 
     return (
       bloques.find((bloque) => {
-        const inicioClave = this.formatDateKey(bloque.inicio);
+        const inicioClave = relojChile(bloque.inicio).dia;
         return (
           inicioClave === fechaClave &&
           bloque.modalidad === definition.modalidad &&
@@ -438,19 +440,12 @@ export class SeedService {
   }
 
   private getTemplateIndexForBlock(bloque: BloqueHorario) {
+    const reloj = relojChile(bloque.inicio);
     return DEMO_BLOCK_TEMPLATES.findIndex(
       (template) =>
-        template.hora === bloque.inicio.getHours() &&
-        template.minuto === bloque.inicio.getMinutes() &&
+        template.hora === reloj.hora &&
+        template.minuto === reloj.minuto &&
         template.modalidad === bloque.modalidad,
     );
-  }
-
-  private formatDateKey(date: Date) {
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
-
-    return `${year}-${month}-${day}`;
   }
 }
