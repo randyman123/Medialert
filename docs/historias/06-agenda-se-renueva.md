@@ -1,6 +1,6 @@
 # Historia 06: la agenda demo se renueva sola
 
-> Estado: **aprobada** (2026-12-26). Orden 06a → 06b → 06c. Rama `feat/agenda-se-renueva`.
+> Estado: **en curso** (aprobada el 2026-12-26; 06a terminada el 2026-12-27). Orden 06a → 06b → 06c. Rama `feat/agenda-se-renueva`.
 > Decisiones (2026-12-26): opción A (completar al arrancar) + una tarea diaria interna, las dos con la misma función, que solo crea lo que falta. Ventana: desde mañana y por 14 días, igual que el seed. Las reservas demo quedan fuera (van al backlog). Se acepta la sugerencia 1: el seed usa la misma función de bloques. La sugerencia 2 (regla única en la base) va al backlog. Se agrega a la 06b un criterio: el arranque y la tarea diaria no corren la función dos veces en paralelo (candado en memoria).
 > Contexto: el último bootstrap en producción fue el 2026-12-26. Pasados 14 días, la demo se queda sin horarios. En Render gratis el servicio se duerme cuando no tiene visitas, así que un cron interno no corre mientras duerme.
 
@@ -17,7 +17,7 @@
 - **C) Job externo** (GitHub Actions, cron-job.org): agrega otro servicio, un secreto y una ruta nueva que proteger, y despierta el servicio aunque nadie mire. Descartada.
 
 ## División
-- **06a · Completar la agenda al arrancar** (código + e2e).
+- **06a · Completar la agenda al arrancar** (código + e2e; ✅ terminada el 2026-12-27; falta verificarla en producción, en la 06c).
 - **06b · Completar la agenda cada día mientras está despierto, con candado** (código + tests).
 - **06c · Verificación a mano en producción** (checklist).
 
@@ -35,15 +35,35 @@
 Como responsable de la demo, quiero que al arrancar el backend se creen los días de agenda que falten, para que quien abra el link después de días sin visitas vea horarios disponibles.
 
 ## Criterios de aceptación
-- [ ] Dada una demo ya creada cuya agenda termina antes de los próximos 14 días, cuando el backend arranca, entonces cada médico demo tiene sus 12 horarios por día desde mañana y por 14 días, a la misma hora de Chile que hoy (09:00 sigue siendo 09:00).
-- [ ] Dado que ya existen horarios (libres o reservados) para algunos de esos días, cuando el backend arranca una o varias veces, entonces no aparecen horarios repetidos y los reservados siguen reservados.
-- [ ] Dada una base vacía (sin bootstrap), cuando el backend arranca, entonces no se crea nada: ni médicos, ni usuarios, ni horarios.
+- [x] Dada una demo ya creada cuya agenda termina antes de los próximos 14 días, cuando el backend arranca, entonces cada médico demo tiene sus 12 horarios por día desde mañana y por 14 días, a la misma hora de Chile que hoy (09:00 sigue siendo 09:00).
+- [x] Dado que ya existen horarios (libres o reservados) para algunos de esos días, cuando el backend arranca una o varias veces, entonces no aparecen horarios repetidos y los reservados siguen reservados.
+- [x] Dada una base vacía (sin bootstrap), cuando el backend arranca, entonces no se crea nada: ni médicos, ni usuarios, ni horarios.
+- [x] (agregado el 2026-12-26) Dado `AGENDA_RENOVACION_ENABLED=false`, cuando el backend arranca, entonces no se crea ningún horario. Sin la variable definida, la renovación queda encendida.
 
 ## Plan
 - Separar del seed la parte que genera los bloques, y que el seed la use (sugerencia 1).
 - Al terminar de arrancar, buscar los médicos demo. Si existen, completar los bloques que falten en la ventana de mañana + 14 días.
 - Que la primera visita no espere, y que si falla quede una advertencia en el log sin botar la app.
 - e2e con `TZ=America/Santiago`.
+
+## Decisiones (2026-12-26 y 2026-12-27)
+- La renovación no se espera al arrancar, para que la primera visita no la pague. Sí se espera al cerrar la app (`onModuleDestroy`, que corre antes de que TypeORM cierre la conexión), para que los e2e no queden con escrituras después de `app.close()` (opción b). Si falla, deja un warning en el log y la app sigue.
+- Interruptor `AGENDA_RENOVACION_ENABLED`: se apaga solo con el valor exacto `false`; sin definir queda encendido (producción). `test/e2e-env.ts` lo fija en `false`, para que los demás e2e no paguen la renovación en cada arranque; los tests de la 06 lo encienden con `fijarVariableEntorno`. Documentado en `.env.example`.
+- La renovación solo busca los médicos demo por nombre y completa sus bloques. No crea médicos, usuarios ni reservas: el seed completo no sirve para renovar, porque duplicaría las reservas demo cada día.
+- Refactor (sugerencia 1, aprobado): la generación de bloques y la renovación viven en `AgendaDemoService` (`src/seed/agenda-demo.service.ts`); los datos demo (especialidades, plantillas, 14 días, inicio de la agenda) en `src/seed/datos-demo.ts`. El seed usa `completarBloquesDemo`, así que hay una sola forma de armar las 09:00 en hora de Chile. Sin cambio de comportamiento: e2e 24 suites / 152 tests antes y después.
+- Los e2e usan el "hoy" real. Si una corrida cruza la medianoche de Chile puede fallar una vez (anotado en el test).
+- Caracterización del seed: la primera vez responde 1008 disponibles (672/336) en vez de 1004 (670/334). Se fija el número de hoy y el error va al backlog ("Conteo de disponibles del seed").
+- Tests (`test/agenda-renovacion.e2e-spec.ts`, e2e contra MySQL, en este orden). Los rojos fallaron por la razón esperada; los que nacieron en verde se comprobaron con una mutación, revertida después:
+  1. Con la agenda demo solo hasta mañana, al arrancar cada médico demo queda con 12 horarios por día en los 14 días desde mañana. Rojo: la agenda seguía llegando solo hasta pasado mañana.
+  2. Con `AGENDA_RENOVACION_ENABLED=false` no se crea ningún horario. Rojo: se crearon 1008 cuando quedaban 76.
+  3. Sin la variable definida (producción), la renovación queda encendida. Nace en verde; mutación `!== 'true'` lo hace fallar (13 horarios en vez de 168).
+  4. Los horarios van de 09:00 a 16:30 hora de Chile. Nace en verde; mutación `setUTCHours` lo hace fallar (06:00).
+  5. Arrancar dos veces no repite horarios. Nace en verde; quitar la revisión de existentes lo hace fallar (349 en vez de 168).
+  6. Los reservados siguen reservados y no aparece otro horario a la misma hora. Nace en verde; dejar DISPONIBLE el bloque reutilizado lo hace fallar.
+  7. Sin médicos demo no se crean médicos, usuarios ni horarios. Nace en verde; correr el seed completo cuando no hay demo lo hace fallar (6 médicos, 1 usuario, 1008 horarios).
+  8. El seed responde los mismos números, la primera vez y repetido (caracterización). Mutación `DEMO_DAYS_AHEAD = 13` lo hace fallar.
+- e2e completo en verde (24 suites, 152 tests). Unitarios de `src/seed`: solo fallan los 2 stubs de `nest g` de siempre.
+- Sin test: el warning del log cuando la renovación falla.
 
 ## Fuera de alcance
 - Reservas demo nuevas (backlog).
