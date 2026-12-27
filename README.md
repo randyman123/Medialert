@@ -9,7 +9,7 @@ En mi entorno local lo trabajo como dos partes:
 - backend: NestJS + TypeORM + MySQL
 - frontend: React + Vite
 
-## Qué hace el proyecto
+## Qué hace el proyect0
 
 La idea es simular una plataforma simple donde:
 
