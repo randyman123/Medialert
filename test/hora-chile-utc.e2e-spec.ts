@@ -96,4 +96,75 @@ describe('Horas de Chile con el proceso en UTC (e2e, historia 06d)', () => {
 
     expect(respuesta.demo.reservasDemoCreadas).toBe(4);
   }, 60_000);
+
+  it('con TZ=UTC, la renovación deja 12 horarios por día de 09:00 a 16:30 de Chile, en los 14 días desde el mañana de Chile', async () => {
+    // Solo los médicos demo, sin horarios ni reservas: todo lo crea la renovación.
+    const preparacion = await arrancarApp('false');
+    const dsPreparacion = preparacion.get(DataSource);
+    await borrarDemo(dsPreparacion);
+    await preparacion.get(SeedService).ejecutarSeedBase();
+    const idsMedicos = (await medicosDemo(dsPreparacion)).map(
+      (medico) => medico.id,
+    );
+    await dsPreparacion
+      .getRepository(Reserva)
+      .delete({ medico: { id: In(idsMedicos) } });
+    await dsPreparacion
+      .getRepository(BloqueHorario)
+      .delete({ medico: { id: In(idsMedicos) } });
+    await cerrarApp(preparacion);
+
+    await cerrarApp(await arrancarApp('true'));
+
+    const app = await arrancarApp('false');
+    const ds = app.get(DataSource);
+    // Las expectativas se calculan con Intl en America/Santiago, sin usar el
+    // código que se prueba.
+    const diaChile = (fecha: Date) =>
+      fecha.toLocaleDateString('en-CA', { timeZone: 'America/Santiago' });
+    const horaChile = (fecha: Date) =>
+      fecha.toLocaleTimeString('en-GB', {
+        timeZone: 'America/Santiago',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+    const [anio, mes, dia] = diaChile(new Date()).split('-').map(Number);
+    const diasEsperados = Array.from({ length: 14 }, (_, i) =>
+      new Date(Date.UTC(anio, mes - 1, dia + 1 + i)).toISOString().slice(0, 10),
+    );
+
+    for (const medico of await medicosDemo(ds)) {
+      const bloques = await ds.getRepository(BloqueHorario).find({
+        where: { medico: { id: medico.id } },
+        order: { inicio: 'ASC' },
+      });
+      const porDia = new Map<string, string[]>();
+      for (const bloque of bloques) {
+        const diaBloque = diaChile(bloque.inicio);
+        porDia.set(diaBloque, [
+          ...(porDia.get(diaBloque) ?? []),
+          horaChile(bloque.inicio),
+        ]);
+      }
+      expect({
+        medico: medico.nombreCompleto,
+        dias: [...porDia.keys()],
+      }).toEqual({ medico: medico.nombreCompleto, dias: diasEsperados });
+      for (const [diaBloque, horas] of porDia) {
+        expect({
+          medico: medico.nombreCompleto,
+          dia: diaBloque,
+          cantidad: horas.length,
+          primera: horas[0],
+          ultima: horas.at(-1),
+        }).toEqual({
+          medico: medico.nombreCompleto,
+          dia: diaBloque,
+          cantidad: 12,
+          primera: '09:00',
+          ultima: '16:30',
+        });
+      }
+    }
+  }, 60_000);
 });
