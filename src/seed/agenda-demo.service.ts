@@ -33,6 +33,10 @@ export class AgendaDemoService
 {
   private readonly logger = new Logger(AgendaDemoService.name);
   private renovacionEnCurso: Promise<void> | null = null;
+  // El interruptor se lee una vez, al crear el servicio: vale lo que tenía la
+  // configuración al arrancar. Apaga el arranque y la tarea diaria; solo
+  // 'false' apaga.
+  private readonly renovacionApagada: boolean;
 
   constructor(
     @InjectRepository(Medico)
@@ -41,16 +45,17 @@ export class AgendaDemoService
     @InjectRepository(BloqueHorario)
     private readonly bloquesRepo: Repository<BloqueHorario>,
 
-    private readonly configService: ConfigService,
-  ) {}
+    configService: ConfigService,
+  ) {
+    this.renovacionApagada =
+      configService.get<string>('AGENDA_RENOVACION_ENABLED') === 'false';
+  }
 
   // No se espera: la primera visita tras despertar en Render no debe esperar
   // a la renovación. Al cerrar la app sí se espera (onModuleDestroy).
   // Encendida salvo que AGENDA_RENOVACION_ENABLED sea exactamente 'false'.
   onApplicationBootstrap() {
-    if (
-      this.configService.get<string>('AGENDA_RENOVACION_ENABLED') === 'false'
-    ) {
+    if (this.renovacionApagada) {
       return;
     }
 
@@ -71,7 +76,11 @@ export class AgendaDemoService
     name: 'renovar-agenda-demo',
     timeZone: 'America/Santiago',
   })
-  renovarAgendaDiaria() {
+  renovarAgendaDiaria(): Promise<void> {
+    if (this.renovacionApagada) {
+      return Promise.resolve();
+    }
+
     return this.renovarAgendaDemo();
   }
 
