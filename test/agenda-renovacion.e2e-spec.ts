@@ -25,6 +25,9 @@ const DIAS_VENTANA = 14;
 const BLOQUES_POR_DIA = 12;
 
 // test/e2e-env.ts fija TZ=America/Santiago: las horas locales son de Chile.
+// Se usa el "hoy" real (decisión de la 06a). Si una corrida cruza la
+// medianoche de Chile, el test y el backend pueden calcular "mañana" distinto
+// y fallar esa vez: volver a correrlo. No se simula la fecha a propósito.
 const inicioDelDia = (diasDesdeHoy: number) => {
   const fecha = new Date();
   fecha.setHours(0, 0, 0, 0);
