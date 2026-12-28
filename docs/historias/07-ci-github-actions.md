@@ -1,13 +1,13 @@
 # 07 · Integración continua con GitHub Actions
 
-> Estado: **en curso** (aprobada el 2026-12-27; 07a terminada el 2026-12-27). Orden 07a → 07b → 07c. Rama `chore/ci-github-actions`.
+> Estado: **en curso** (aprobada el 2026-12-27; 07a y 07b terminadas el 2026-12-27). Orden 07a → 07b → 07c. Ramas: `chore/ci-github-actions` (07a, PR #7) y `chore/dependabot` (07b y 07c).
 > Decisiones (2026-12-27): Node 26, como Render, fijado en un `.nvmrc` que el workflow lee con `node-version-file`. Lint de los archivos cambiados con la opción (a): quien toca un archivo con errores de lint antiguos los arregla en ese cambio. Antes, en un commit aparte, `eslint --fix` solo para los errores de formato. El ruleset de `main` no tiene bypass (tampoco para el admin) y bloquea el push directo. Dependabot: actualizaciones de seguridad para todo, más actualizaciones semanales de versión, agrupadas, para el npm del backend y para las GitHub Actions. El frontend solo recibe las de seguridad, porque CI no lo revisa. Se acepta la sección de CI en `CLAUDE.md`. El frontend en CI va al backlog.
 > Contexto: el repo es público, así que los rulesets y Actions son gratis. `main` no tenía protección. Los e2e fijan MySQL en `localhost:3307` con las credenciales de `docker-compose.yml`, así que un MySQL de servicio con esos mismos datos no necesita secretos. Al aprobarla, `test/` pasaba el lint, pero 26 archivos de `src/` tenían 69 errores y 5 avisos. `npm test` (unitarios) falla por los stubs de `nest g`.
 
 ## División
 
 - **07a · El check de CI corre en cada PR y en cada push a main** (workflow + `.nvmrc` + sección en `CLAUDE.md`; ✅ terminada el 2026-12-27, PR #7).
-- **07b · No se puede unir a main si el check falla** (ruleset, configurado a mano en GitHub + checklist).
+- **07b · No se puede unir a main si el check falla** (ruleset, configurado a mano en GitHub + checklist; ✅ terminada el 2026-12-27).
 - **07c · Dependabot propone actualizaciones** (configuración + ajustes del repo).
 
 ---
@@ -38,13 +38,19 @@ Como desarrollador, quiero que cada PR y cada push a main corran el chequeo de t
 Como dueño del repo, quiero que GitHub bloquee el merge de un PR con el check en rojo, para que a producción no llegue código roto.
 
 ### Criterios de aceptación
-- [ ] Dado un PR con el check en rojo o sin terminar, cuando intento unirlo, entonces GitHub no lo permite.
-- [ ] Dado un PR con el check en verde, cuando lo uno, entonces GitHub lo permite.
-- [ ] Dado main, cuando intento hacer push directo, entonces GitHub lo rechaza, también para el admin.
+- [x] Dado un PR con el check en rojo o sin terminar, cuando intento unirlo, entonces GitHub no lo permite.
+- [x] Dado un PR con el check en verde, cuando lo uno, entonces GitHub lo permite.
+- [x] Dado main, cuando intento hacer push directo, entonces GitHub lo rechaza, también para el admin. *(configurado; no se probó con un push real)*
 
 ### Plan
 - Un ruleset para main, sin bypass, que exige PR y que el check de la 07a esté verde (se configura a mano en GitHub, después de que el check haya corrido una vez).
 - Checklist de verificación con un PR rojo y uno verde, anotada en este documento.
+
+### Verificación (2026-12-27, Randy)
+- Ruleset `proteger-main`, activo, aplicado a la rama por defecto y sin bypass (tampoco para el admin). Reglas: PR obligatorio con 0 aprobaciones, check `verificar` obligatorio (de GitHub Actions), sin borrar la rama y sin force push.
+- PR de prueba #8 (`randyman123-patch-1`, un cambio en el README): GitHub no dejaba unirlo mientras el check no estaba. Se cerró sin unir.
+- PR #7 (07a) unido con el check en verde (commit `a48b122` en `main`).
+- El push directo a `main` lo rechaza la regla de PR obligatorio. No se probó con un push real, para no arriesgar `main`, que está en producción.
 
 ### Fuera de alcance
 - Revisores obligatorios y CODEOWNERS.
