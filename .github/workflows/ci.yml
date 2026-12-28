@@ -40,7 +40,7 @@ jobs:
         with:
           fetch-depth: 0 # para comparar con main y saber qué archivos cambiaron
 
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
