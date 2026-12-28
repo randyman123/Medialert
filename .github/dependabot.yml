@@ -1,0 +1,39 @@
+# Historia 07c: Dependabot propone actualizaciones.
+# Las actualizaciones de seguridad (para todo el repo) se activan en
+# Settings → Code security; este archivo configura las de versión.
+# Cada PR pasa por el check "verificar" del CI (no necesita secretos).
+version: 2
+
+updates:
+  # Backend: semanal, minor y patch en un solo PR; cada major en su propio PR
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '09:00'
+      timezone: America/Santiago
+    groups:
+      backend-menores:
+        update-types: [minor, patch]
+
+  # GitHub Actions del workflow de CI: mismo criterio
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '09:00'
+      timezone: America/Santiago
+    groups:
+      actions-menores:
+        update-types: [minor, patch]
+
+  # Frontend: solo actualizaciones de seguridad. CI no revisa el frontend,
+  # así que no se piden actualizaciones de versión (límite 0 las apaga sin
+  # afectar las de seguridad).
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
