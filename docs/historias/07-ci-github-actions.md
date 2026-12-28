@@ -8,7 +8,7 @@
 
 - **07a · El check de CI corre en cada PR y en cada push a main** (workflow + `.nvmrc` + sección en `CLAUDE.md`; ✅ terminada el 2026-12-27, PR #7).
 - **07b · No se puede unir a main si el check falla** (ruleset, configurado a mano en GitHub + checklist; ✅ terminada el 2026-12-27).
-- **07c · Dependabot propone actualizaciones** (configuración + ajustes del repo).
+- **07c · Dependabot propone actualizaciones** (configuración + ajustes del repo; configuración lista el 2026-12-27, falta verificar tras unir).
 
 ---
 
@@ -68,6 +68,19 @@ Como dueño del repo, quiero que Dependabot abra PRs cuando hay actualizaciones 
 ### Plan
 - Activar las alertas y las actualizaciones de seguridad en la configuración del repo (a mano).
 - Un archivo de configuración de Dependabot con actualizaciones semanales de versión para el npm del backend y las GitHub Actions, agrupando minor/patch.
+
+### Datos al revisar el plan (2026-12-27)
+- Las alertas de Dependabot y las actualizaciones de seguridad estaban **apagadas** (la API respondía 404 y `enabled: false`). Se activan a mano en Settings → Code security: *Dependency graph*, *Dependabot alerts* y *Dependabot security updates*.
+- Revisión los lunes a las 09:00 de Chile. Minor y patch van juntos en un PR por ecosistema (`backend-menores`, `actions-menores`); cada major va en su propio PR, para revisarlo aparte.
+- El frontend queda en el archivo con `open-pull-requests-limit: 0`. Así se ve la decisión: sin actualizaciones de versión, y las de seguridad siguen funcionando.
+- En los PRs de Dependabot, el CI corre sin secretos, y no necesita ninguno. Esos PRs solo cambian `package.json`/`package-lock.json` o el workflow, así que el paso de lint no tiene `.ts` que revisar y se salta. Lo que prueba el cambio son tsc y los e2e.
+- Dependabot lee la configuración desde `main`, así que esto se verifica después de unir el PR.
+
+### Verificación (después de unir)
+- [ ] Settings → Code security: las tres opciones activadas.
+- [ ] Insights → Dependency graph → Dependabot: aparecen `npm /`, `github-actions /` y `npm /frontend`, sin errores de configuración ("Check for updates" lanza la revisión sin esperar al lunes).
+- [ ] Llega al menos un PR de Dependabot hacia `main` con el check `verificar`, y el ruleset no deja unirlo hasta que pase.
+- [ ] Security → Dependabot alerts: si hay alertas con arreglo disponible, Dependabot abre su PR de seguridad.
 
 ### Fuera de alcance
 - Unir PRs de Dependabot de forma automática.
