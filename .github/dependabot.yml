@@ -16,6 +16,15 @@ updates:
     groups:
       backend-menores:
         update-types: [minor, patch]
+    # Las versiones mayores de NestJS y ts-loader esperan a la historia
+    # "Migrar a NestJS 12 y TypeScript 7" (backlog, docs/historias/07): hay que
+    # subir todas las piezas juntas. Al empezarla, quitar estas reglas.
+    # Solo afecta a las actualizaciones de versión, no a las de seguridad.
+    ignore:
+      - dependency-name: '@nestjs/*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: ts-loader
+        update-types: ['version-update:semver-major']
 
   # GitHub Actions del workflow de CI: mismo criterio
   - package-ecosystem: github-actions

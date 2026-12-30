@@ -90,3 +90,8 @@ Como dueño del repo, quiero que Dependabot abra PRs cuando hay actualizaciones 
 
 ## Backlog
 - Frontend en CI (build + lint), para que los PRs de Dependabot del frontend también se prueben.
+- **Migrar a NestJS 12 y TypeScript 7 (Jest con ESM)** (historia aparte, sin número; anotada el 2026-12-30, al revisar los PR #12 a #16 de Dependabot). Como desarrollador, quiero subir NestJS y TypeScript a sus versiones mayores nuevas en un solo cambio planificado, para seguir recibiendo mejoras sin romper el backend.
+  - Los paquetes `@nestjs/*` tienen que subir juntos: por separado, `npm ci` falla porque unos piden la 11 y otros la 12 (PR #14 y #15).
+  - NestJS 12 viene en formato ESM y Jest, como está configurado, no lo carga: las 25 suites e2e fallan antes de correr un test (PR #12 y #16). Primero hay que adaptar Jest a ESM.
+  - `ts-loader` 10 exige TypeScript 7.1.2 o superior, y hoy se usa la 5.9 (PR #13). Antes, revisar que `@nestjs/cli`, `ts-jest` y `typescript-eslint` acepten TypeScript 7.
+  - Mientras tanto, `.github/dependabot.yml` ignora las versiones mayores de `@nestjs/*` y `ts-loader`, y `@nestjs/mapped-types` queda en `^2.1.0` (antes `*`, que dejaba entrar la 12). Al empezar la migración, quitar esas reglas.
