@@ -1,6 +1,6 @@
 # Historia 06: la agenda demo se renueva sola
 
-> Estado: **en curso** (aprobada el 2026-12-26; 06a y 06b terminadas el 2026-12-27). Orden 06a → 06b → 06c. Rama `feat/agenda-se-renueva`.
+> Estado: **✅ terminada** (2026-12-28). Aprobada el 2026-12-26; 06a, 06b y 06d terminadas el 2026-12-27; 06c el 2026-12-28. Orden 06a → 06b → 06c → 06d → repetir la 06c. Ramas: `feat/agenda-se-renueva` (06a y 06b, PR #5), `fix/horas-chile` (06d, PR #6) y `chore/diagnostico-agenda` (06c).
 > Decisiones (2026-12-26): opción A (completar al arrancar) + una tarea diaria interna, las dos con la misma función, que solo crea lo que falta. Ventana: desde mañana y por 14 días, igual que el seed. Las reservas demo quedan fuera (van al backlog). Se acepta la sugerencia 1: el seed usa la misma función de bloques. La sugerencia 2 (regla única en la base) va al backlog. Se agrega a la 06b un criterio: el arranque y la tarea diaria no corren la función dos veces en paralelo (candado en memoria).
 > Contexto: el último bootstrap en producción fue el 2026-12-26. Pasados 14 días, la demo se queda sin horarios. En Render gratis el servicio se duerme cuando no tiene visitas, así que un cron interno no corre mientras duerme.
 
@@ -17,9 +17,9 @@
 - **C) Job externo** (GitHub Actions, cron-job.org): agrega otro servicio, un secreto y una ruta nueva que proteger, y despierta el servicio aunque nadie mire. Descartada.
 
 ## División
-- **06a · Completar la agenda al arrancar** (código + e2e; ✅ terminada el 2026-12-27; falta verificarla en producción, en la 06c).
-- **06b · Completar la agenda cada día mientras está despierto, con candado** (código + tests; ✅ terminada el 2026-12-27; falta verificarla en producción, en la 06c).
-- **06c · Verificación a mano en producción** (checklist; en curso: M3 encontró el problema de abajo).
+- **06a · Completar la agenda al arrancar** (código + e2e; ✅ terminada el 2026-12-27; verificada en producción el 2026-12-28, en la 06c).
+- **06b · Completar la agenda cada día mientras está despierto, con candado** (código + tests; ✅ terminada el 2026-12-27; la tarea de las 03:15 no se puede observar en Render gratis, ver M5 de la 06c).
+- **06c · Verificación a mano en producción** (checklist; ✅ terminada el 2026-12-28; el 2026-12-27, M3 encontró el problema de abajo y se repitió tras la 06d).
 - **06d · Horas de Chile sin depender de la zona del proceso** (código + tests; agregada el 2026-12-27 tras la 06c; plan aprobado el 2026-12-27; rama `fix/horas-chile`; ✅ terminada el 2026-12-27). Decisiones: el borde del día (21:00–24:00 de Chile) se prueba solo con unitarios; el aviso de zona va solo en el log.
 
 ## Hallazgo de la 06c (2026-12-27)
@@ -128,10 +128,23 @@ Como responsable de la demo, quiero que la agenda también se complete una vez a
 Como responsable de la demo, quiero comprobar en Render que la agenda se renovó sola, para compartir el link con confianza.
 
 ## Criterios de aceptación
-- [ ] Dado que pasó al menos un día desde el último deploy y el servicio se durmió, cuando abro la demo en Vercel, entonces veo horarios hasta 14 días desde mañana, a las 09:00 de Chile, sin repetidos.
+- [x] Dado que pasó al menos un día desde el último deploy y el servicio se durmió, cuando abro la demo en Vercel, entonces veo horarios hasta 14 días desde mañana, a las 09:00 de Chile, sin repetidos.
 
 ## Plan
 - Desplegar, esperar un día (o a que se duerma), abrir la agenda y revisar el último día disponible y las horas. Revisar que el log de Render no tenga advertencias de la renovación.
+
+## Verificación (2026-12-27 y 2026-12-28)
+Los datos se revisaron con `scripts/diagnostico-agenda.py` (solo GET a `/medicos` y `/bloques-horarios`), que sale con 0 si todo está bien. Entre las dos fechas se recreó TiDB y se corrió el bootstrap con el código de la 06d.
+
+- [x] **M1 · La renovación del arranque corrió** (2026-12-27, antes de recrear TiDB). El 10-01, que el bootstrap del 26-12 no cubría, apareció con 12 horarios por médico, de 09:00 a 16:30 de Chile.
+- [x] **M2 · Sin repetidos y a la hora de Chile.** Primera vez (2026-12-27): falló, con 22 horarios por día, porque el bootstrap del 26-12 estaba corrido 3 horas (ver "Hallazgo de la 06c"). Repetida el mismo día, con la 06d, TiDB recreada y bootstrap nuevo: los 6 médicos con 168 horarios (14 días × 12, del 28-12 al 10-01), de 09:00 a 16:30, sin repetidos.
+- [x] **M3 · Lo que ve un visitante.** Primera vez en Vercel (2026-12-27): encontró el problema de los horarios desde las 06:00. Después del arreglo se confirmó con los datos que usa la pantalla (M2 y M4): 8 presenciales desde las 09:00 y 4 de telemedicina desde las 15:00 por día. No quedó registro de haber repetido la revisión en pantalla.
+- [x] **M4 · Pasó un día y el servicio se durmió** (2026-12-28, 22:32 de Chile, tras muchas horas dormido). Ventana del 29-12 al 11-01: los 6 médicos con 168 horarios, de 09:00 a 16:30, sin repetidos. El día nuevo es el **11-01-2027**: 12 horarios por médico (72 en total), con ids 30001–30072, aparte de los del bootstrap (1–1008), que llegaban hasta el 10-01. Siguen los 4 horarios RESERVADO.
+- **M5 · Tarea diaria de las 03:15: no observable en Render gratis.** A esa hora el servicio normalmente duerme, y los datos no dicen si un día lo creó el arranque o la tarea. La cubren los tests de la 06b (hora programada, completar la agenda y no repetir).
+
+Notas:
+- El script muestra "NO seguidos: revisar" junto a los ids. Es normal desde la primera renovación: los días nuevos tienen ids aparte. No cuenta como problema.
+- En M4 no se revisó el log de Render: el resultado se basa en los datos.
 
 ---
 
