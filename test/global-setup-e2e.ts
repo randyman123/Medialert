@@ -21,6 +21,7 @@ export default async function prepararBaseDeTest(): Promise<void> {
     port: Number(process.env.DB_PORT),
     user: 'root',
     password: process.env.E2E_DB_ROOT_PASS ?? 'rootpass',
+    allowPublicKeyRetrieval: process.env.DB_PERMITIR_CLAVE_PUBLICA === 'true',
   }).catch((error: Error) => {
     throw new Error(
       `No pude conectar a MySQL (${process.env.DB_HOST}:${process.env.DB_PORT}). ` +
