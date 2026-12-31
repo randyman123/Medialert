@@ -1,6 +1,9 @@
 # Historia 07c: Dependabot propone actualizaciones.
 # Las actualizaciones de seguridad (para todo el repo) se activan en
-# Settings → Code security; este archivo configura las de versión.
+# Settings → Code security. Este archivo configura las de versión y agrupa las
+# de seguridad: un PR por carpeta con minor y patch (applies-to:
+# security-updates). Cada salto mayor va en su propio PR, para que uno que rompa
+# algo no bloquee a los demás.
 # Cada PR pasa por el check "verificar" del CI (no necesita secretos).
 version: 2
 
@@ -15,6 +18,10 @@ updates:
       timezone: America/Santiago
     groups:
       backend-menores:
+        applies-to: version-updates
+        update-types: [minor, patch]
+      backend-seguridad:
+        applies-to: security-updates
         update-types: [minor, patch]
     # Las versiones mayores de NestJS y ts-loader esperan a la historia
     # "Migrar a NestJS 12 y TypeScript 7" (backlog, docs/historias/07): hay que
@@ -46,3 +53,7 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 0
+    groups:
+      frontend-seguridad:
+        applies-to: security-updates
+        update-types: [minor, patch]
