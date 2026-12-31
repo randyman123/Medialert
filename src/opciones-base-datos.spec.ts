@@ -57,4 +57,18 @@ describe('crearOpcionesBaseDatos', () => {
       expect(opciones).not.toHaveProperty('ssl');
     },
   );
+
+  it('con DB_PERMITIR_CLAVE_PUBLICA=true y sin SSL, permite pedir la clave pública', () => {
+    const config = new ConfigService({
+      ...VARIABLES_BASE,
+      DB_PERMITIR_CLAVE_PUBLICA: 'true',
+    });
+
+    const opciones = crearOpcionesBaseDatos(config);
+
+    // TypeORM le pasa a mysql2 lo que va dentro de "extra"
+    expect(opciones).toMatchObject({
+      extra: { allowPublicKeyRetrieval: true },
+    });
+  });
 });
