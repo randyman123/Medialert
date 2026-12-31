@@ -85,4 +85,19 @@ describe('crearOpcionesBaseDatos', () => {
       expect(opciones).not.toHaveProperty('extra');
     },
   );
+
+  it('con DB_SSL=true, no lo permite aunque DB_PERMITIR_CLAVE_PUBLICA sea true, y sigue pidiendo SSL', () => {
+    const config = new ConfigService({
+      ...VARIABLES_BASE,
+      DB_SSL: 'true',
+      DB_PERMITIR_CLAVE_PUBLICA: 'true',
+    });
+
+    const opciones = crearOpcionesBaseDatos(config);
+
+    expect(opciones).toMatchObject({
+      ssl: { minVersion: 'TLSv1.2', rejectUnauthorized: true },
+    });
+    expect(opciones).not.toHaveProperty('extra');
+  });
 });
