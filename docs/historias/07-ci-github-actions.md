@@ -1,6 +1,6 @@
 # 07 · Integración continua con GitHub Actions
 
-> Estado: **en curso** (aprobada el 2026-12-27; 07a y 07b terminadas el 2026-12-27). Orden 07a → 07b → 07c. Ramas: `chore/ci-github-actions` (07a, PR #7) y `chore/dependabot` (07b y 07c).
+> Estado: **en curso** (aprobada el 2026-12-27; 07a y 07b terminadas el 2026-12-27). Orden 07a → 07b → 07c → 07d (agregada el 2026-12-31). Ramas: `chore/ci-github-actions` (07a, PR #7), `chore/dependabot` (07b y 07c) y `chore/mysql-clave-publica` (07d).
 > Decisiones (2026-12-27): Node 26, como Render, fijado en un `.nvmrc` que el workflow lee con `node-version-file`. Lint de los archivos cambiados con la opción (a): quien toca un archivo con errores de lint antiguos los arregla en ese cambio. Antes, en un commit aparte, `eslint --fix` solo para los errores de formato. El ruleset de `main` no tiene bypass (tampoco para el admin) y bloquea el push directo. Dependabot: actualizaciones de seguridad para todo, más actualizaciones semanales de versión, agrupadas, para el npm del backend y para las GitHub Actions. El frontend solo recibe las de seguridad, porque CI no lo revisa. Se acepta la sección de CI en `CLAUDE.md`. El frontend en CI va al backlog.
 > Contexto: el repo es público, así que los rulesets y Actions son gratis. `main` no tenía protección. Los e2e fijan MySQL en `localhost:3307` con las credenciales de `docker-compose.yml`, así que un MySQL de servicio con esos mismos datos no necesita secretos. Al aprobarla, `test/` pasaba el lint, pero 26 archivos de `src/` tenían 69 errores y 5 avisos. `npm test` (unitarios) falla por los stubs de `nest g`.
 
@@ -9,6 +9,7 @@
 - **07a · El check de CI corre en cada PR y en cada push a main** (workflow + `.nvmrc` + sección en `CLAUDE.md`; ✅ terminada el 2026-12-27, PR #7).
 - **07b · No se puede unir a main si el check falla** (ruleset, configurado a mano en GitHub + checklist; ✅ terminada el 2026-12-27).
 - **07c · Dependabot propone actualizaciones** (configuración + ajustes del repo; configuración lista el 2026-12-27, falta verificar tras unir).
+- **07d · Permitir que los tests se conecten a MySQL sin TLS con mysql2 3.26+** (variable nueva + tests; aprobada el 2026-12-31, en curso). Decisiones: mysql2 sube a `^3.27.0` en la misma rama; en `ci.yml` basta un comentario; con `DB_SSL=true` la opción no se activa nunca.
 
 ---
 
@@ -85,6 +86,48 @@ Como dueño del repo, quiero que Dependabot abra PRs cuando hay actualizaciones 
 ### Fuera de alcance
 - Unir PRs de Dependabot de forma automática.
 - Actualizaciones de versión del frontend (solo seguridad).
+
+---
+
+## 07d · Permitir que los tests se conecten a MySQL sin TLS con mysql2 3.26+
+
+Como desarrollador, quiero que el backend local y los e2e puedan conectarse al MySQL de Docker con mysql2 3.26 o superior, para recibir sus arreglos de seguridad sin bajar la seguridad de producción.
+
+### Contexto (2026-12-31)
+- El PR #19 de Dependabot sube mysql2 de 3.17.1 a 3.27.0 y los 160 e2e fallan. Desde la 3.26.0, mysql2 no le pide la clave pública al servidor si la conexión no usa TLS, salvo con `allowPublicKeyRetrieval: true`.
+- El MySQL de Docker y el de CI se usan sin TLS (`DB_SSL=false`). Render usa TLS con TiDB (`DB_SSL=true`), así que no necesita esta opción.
+- El riesgo de activarla: sin TLS, alguien en medio de la red podría entregar su propia clave y obtener la contraseña de la base. En `localhost` se acepta; en producción, no.
+
+### Criterios de aceptación
+- [ ] Dado que `DB_PERMITIR_CLAVE_PUBLICA` no está definida, cuando el backend arma la conexión, entonces no incluye `allowPublicKeyRetrieval` (igual que hoy).
+- [ ] Dado `DB_PERMITIR_CLAVE_PUBLICA=true` y sin `DB_SSL=true`, cuando el backend arma la conexión, entonces incluye `allowPublicKeyRetrieval: true`.
+- [ ] Dado un valor distinto del texto exacto `true` (`TRUE`, `1`, `false`, vacío), cuando el backend arma la conexión, entonces no la incluye.
+- [ ] Dado `DB_SSL=true`, cuando el backend arma la conexión, entonces no la incluye, aunque `DB_PERMITIR_CLAVE_PUBLICA` sea `true`, y sigue pidiendo TLS con certificado válido.
+- [ ] Dado mysql2 3.26 o superior y un MySQL sin TLS recién reiniciado, cuando corro `test:e2e` y `test:e2e:utc`, entonces la preparación de la base (`test/global-setup-e2e.ts`) y la app se conectan, y pasan todos los tests.
+- [ ] Dado un PR con mysql2 3.26 o superior, cuando corre el CI, entonces `verificar` queda en verde, sin secretos nuevos.
+
+### Plan
+1. `src/opciones-base-datos.ts`: leer la variable, con tests unitarios primero (`src/opciones-base-datos.spec.ts`). TypeORM no conoce esta opción, así que se le pasa a mysql2 dentro de `extra`.
+2. Subir mysql2 a `^3.27.0` en esta misma rama. En la 3.17.1 la opción no existe: solo deja un aviso en el log por cada conexión, y no está en sus tipos. Sin subirla, los e2e no pueden mostrar el rojo real.
+3. `test/e2e-env.ts`: fijar `DB_PERMITIR_CLAVE_PUBLICA` en `true`, junto a `DB_SSL`. Vale para los e2e en local y en CI.
+4. `test/global-setup-e2e.ts`: abre su propia conexión como root, sin pasar por `crearOpcionesBaseDatos`, así que también necesita la opción, leída de la misma variable.
+5. `.github/workflows/ci.yml`: un comentario que explique que el MySQL de servicio no usa TLS y que la variable la fija `test/e2e-env.ts`. Declararla en el workflow no tendría efecto, porque `test/e2e-env.ts` pisa lo que venga de fuera.
+6. Documentarla en `.env.example` (`true` para el MySQL de Docker, nunca en Render) y en `CLAUDE.md`.
+
+### Ojo al probar
+- MySQL recuerda en memoria a los usuarios que ya entraron (caché de `caching_sha2_password`) y a esos no les pide la clave pública. Por eso los e2e pueden pasar en local aunque falte la opción. Para ver el rojo y el verde de verdad, hay que reiniciar antes el MySQL de Docker.
+- Lo mismo puede tapar un olvido en `test/global-setup-e2e.ts` en CI: el chequeo de salud del MySQL de servicio ya entra como root antes de los tests.
+
+### Verificación (después de unir)
+- [ ] El `.env` local tiene `DB_PERMITIR_CLAVE_PUBLICA=true` (lo agrega Randy) y `npm run start:dev` conecta con el MySQL de Docker recién reiniciado.
+- [ ] En Render, la variable **no** está definida y `DB_SSL` sigue en `true`.
+- [ ] El log de Render muestra que el backend conecta a TiDB con el mysql2 nuevo (los e2e no prueban la conexión con TLS).
+- [ ] Comentar `@dependabot rebase` en el PR #19 y revisar que `verificar` pase con las demás actualizaciones.
+
+### Fuera de alcance
+- Usar TLS en el MySQL de Docker o de CI.
+- Las otras 24 actualizaciones del PR #19.
+- Probar la conexión con TLS en los e2e.
 
 ---
 
