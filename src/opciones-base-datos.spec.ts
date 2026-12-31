@@ -71,4 +71,18 @@ describe('crearOpcionesBaseDatos', () => {
       extra: { allowPublicKeyRetrieval: true },
     });
   });
+
+  it.each(['TRUE', '1', 'false', ''])(
+    "con DB_PERMITIR_CLAVE_PUBLICA distinto de 'true' (%j), no lo permite",
+    (valor) => {
+      const config = new ConfigService({
+        ...VARIABLES_BASE,
+        DB_PERMITIR_CLAVE_PUBLICA: valor,
+      });
+
+      const opciones = crearOpcionesBaseDatos(config);
+
+      expect(opciones).not.toHaveProperty('extra');
+    },
+  );
 });
