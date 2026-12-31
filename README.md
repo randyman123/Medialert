@@ -151,6 +151,8 @@ DB_PORT=3307
 DB_USER=medialert_user
 DB_PASS=medialert_pass
 DB_NAME=medialert
+# Solo para el MySQL de Docker (sin SSL); nunca en Render
+DB_PERMITIR_CLAVE_PUBLICA=true
 JWT_SECRETO=super-secret-dev
 JWT_EXPIRA=8h
 SEED_BOOTSTRAP_ENABLED=false
