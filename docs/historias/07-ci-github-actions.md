@@ -1,6 +1,6 @@
 # 07 · Integración continua con GitHub Actions
 
-> Estado: **en curso** (aprobada el 2026-12-27; 07a y 07b terminadas el 2026-12-27). Orden 07a → 07b → 07c → 07d (agregada el 2026-12-31). Ramas: `chore/ci-github-actions` (07a, PR #7), `chore/dependabot` (07b y 07c) y `chore/mysql-clave-publica` (07d).
+> Estado: **✅ terminada** (2026-12-31). Aprobada el 2026-12-27; 07a y 07b terminadas el 2026-12-27, 07c y 07d el 2026-12-31. Orden 07a → 07b → 07c → 07d (agregada el 2026-12-31). Ramas: `chore/ci-github-actions` (07a, PR #7), `chore/dependabot` (07b y 07c) y `chore/mysql-clave-publica` (07d).
 > Decisiones (2026-12-27): Node 26, como Render, fijado en un `.nvmrc` que el workflow lee con `node-version-file`. Lint de los archivos cambiados con la opción (a): quien toca un archivo con errores de lint antiguos los arregla en ese cambio. Antes, en un commit aparte, `eslint --fix` solo para los errores de formato. El ruleset de `main` no tiene bypass (tampoco para el admin) y bloquea el push directo. Dependabot: actualizaciones de seguridad para todo, más actualizaciones semanales de versión, agrupadas, para el npm del backend y para las GitHub Actions. El frontend solo recibe las de seguridad, porque CI no lo revisa. Se acepta la sección de CI en `CLAUDE.md`. El frontend en CI va al backlog.
 > Contexto: el repo es público, así que los rulesets y Actions son gratis. `main` no tenía protección. Los e2e fijan MySQL en `localhost:3307` con las credenciales de `docker-compose.yml`, así que un MySQL de servicio con esos mismos datos no necesita secretos. Al aprobarla, `test/` pasaba el lint, pero 26 archivos de `src/` tenían 69 errores y 5 avisos. `npm test` (unitarios) falla por los stubs de `nest g`.
 
@@ -8,8 +8,8 @@
 
 - **07a · El check de CI corre en cada PR y en cada push a main** (workflow + `.nvmrc` + sección en `CLAUDE.md`; ✅ terminada el 2026-12-27, PR #7).
 - **07b · No se puede unir a main si el check falla** (ruleset, configurado a mano en GitHub + checklist; ✅ terminada el 2026-12-27).
-- **07c · Dependabot propone actualizaciones** (configuración + ajustes del repo; configuración lista el 2026-12-27, falta verificar tras unir).
-- **07d · Permitir que los tests se conecten a MySQL sin TLS con mysql2 3.26+** (variable nueva + tests; aprobada el 2026-12-31; código y tests listos el 2026-12-31, falta ver `verificar` en verde en el PR y verificar tras unir). Decisiones: mysql2 sube a `^3.27.0` en la misma rama; en `ci.yml` basta un comentario; con `DB_SSL=true` la opción no se activa nunca.
+- **07c · Dependabot propone actualizaciones** (configuración + ajustes del repo; ✅ terminada el 2026-12-31).
+- **07d · Permitir que los tests se conecten a MySQL sin TLS con mysql2 3.26+** (variable nueva + tests; aprobada el 2026-12-31; ✅ terminada el 2026-12-31, PR #20). Decisiones: mysql2 sube a `^3.27.0` en la misma rama; en `ci.yml` basta un comentario; con `DB_SSL=true` la opción no se activa nunca.
 
 ---
 
@@ -18,9 +18,9 @@
 Como desarrollador, quiero que cada PR y cada push a main corran el chequeo de tipos, el lint de lo cambiado y las dos suites e2e, para saber que algo se rompió antes de unirlo.
 
 ### Criterios de aceptación
-- [ ] Dado un PR hacia main, cuando lo abro o le subo commits, entonces el PR muestra un check que corre tsc, el lint de los archivos cambiados, los e2e en America/Santiago y los e2e en UTC, y queda verde si todo pasa.
-- [ ] Dado un cambio que rompe cualquiera de esos cuatro pasos, cuando corre el check, entonces queda rojo y el log muestra qué paso falló.
-- [ ] Dado que el check corre, entonces no usa secretos del repo ni servicios externos (solo un MySQL desechable), y funciona igual en un PR de Dependabot.
+- [x] Dado un PR hacia main, cuando lo abro o le subo commits, entonces el PR muestra un check que corre tsc, el lint de los archivos cambiados, los e2e en America/Santiago y los e2e en UTC, y queda verde si todo pasa. *(PR #7, commit `8ce1c9e`: los cuatro pasos en verde. Igual en #20, #21 y #22.)*
+- [x] Dado un cambio que rompe cualquiera de esos cuatro pasos, cuando corre el check, entonces queda rojo y el log muestra qué paso falló. *(Visto en rojo: lint, con un error a propósito en el PR #7, commit `77b0376`; e2e de Santiago, en los PR #12, #16 y #19. No se han visto en rojo tsc ni los e2e en UTC, pero usan el mismo mecanismo: ningún paso ignora sus fallos.)*
+- [x] Dado que el check corre, entonces no usa secretos del repo ni servicios externos (solo un MySQL desechable), y funciona igual en un PR de Dependabot. *(El workflow no usa `secrets` y el repo no tiene ninguno; los PR #10, #11 y #21 de Dependabot pasaron el check.)*
 
 ### Plan
 - Un workflow que se activa con `pull_request` y con push a main, en Ubuntu, con Node desde `.nvmrc` y caché de npm.
@@ -63,8 +63,8 @@ Como dueño del repo, quiero que GitHub bloquee el merge de un PR con el check e
 Como dueño del repo, quiero que Dependabot abra PRs cuando hay actualizaciones o vulnerabilidades en las dependencias, para mantenerlas al día sin revisarlas a mano.
 
 ### Criterios de aceptación
-- [ ] Dada una dependencia con una vulnerabilidad conocida, cuando GitHub la detecta, entonces Dependabot abre un PR hacia main.
-- [ ] Dada una versión nueva de una dependencia del backend o de una GitHub Action, cuando llega la revisión semanal, entonces Dependabot abre un PR agrupado que pasa por el mismo check de la 07a.
+- [x] Dada una dependencia con una vulnerabilidad conocida, cuando GitHub la detecta, entonces Dependabot abre un PR hacia main. *(2026-12-31: al activar las alertas abrió los PR #23 a #26, del frontend.)*
+- [x] Dada una versión nueva de una dependencia del backend o de una GitHub Action, cuando llega la revisión semanal, entonces Dependabot abre un PR agrupado que pasa por el mismo check de la 07a.
 
 ### Plan
 - Activar las alertas y las actualizaciones de seguridad en la configuración del repo (a mano).
@@ -78,10 +78,10 @@ Como dueño del repo, quiero que Dependabot abra PRs cuando hay actualizaciones 
 - Dependabot lee la configuración desde `main`, así que esto se verifica después de unir el PR.
 
 ### Verificación (después de unir)
-- [ ] Settings → Code security: las tres opciones activadas.
+- [x] Settings → Code security: las tres opciones activadas. *(2026-12-31: las activó Randy; la API de GitHub confirma alertas y actualizaciones de seguridad encendidas.)*
 - [ ] Insights → Dependency graph → Dependabot: aparecen `npm /`, `github-actions /` y `npm /frontend`, sin errores de configuración ("Check for updates" lanza la revisión sin esperar al lunes).
-- [ ] Llega al menos un PR de Dependabot hacia `main` con el check `verificar`, y el ruleset no deja unirlo hasta que pase.
-- [ ] Security → Dependabot alerts: si hay alertas con arreglo disponible, Dependabot abre su PR de seguridad.
+- [x] Llega al menos un PR de Dependabot hacia `main` con el check `verificar`, y el ruleset no deja unirlo hasta que pase. *(PR #10, #11 y #21 unidos en verde; #12 a #16 y #19 quedaron bloqueados con el check en rojo y se cerraron.)*
+- [x] Security → Dependabot alerts: si hay alertas con arreglo disponible, Dependabot abre su PR de seguridad. *(2026-12-31: 133 alertas abiertas, 89 del frontend y 44 del backend. Abrió 4 PR, todos del frontend; para las del backend todavía no hay ninguno.)*
 
 ### Fuera de alcance
 - Unir PRs de Dependabot de forma automática.
@@ -104,7 +104,7 @@ Como desarrollador, quiero que el backend local y los e2e puedan conectarse al M
 - [x] Dado un valor distinto del texto exacto `true` (`TRUE`, `1`, `false`, vacío), cuando el backend arma la conexión, entonces no la incluye.
 - [x] Dado `DB_SSL=true`, cuando el backend arma la conexión, entonces no la incluye, aunque `DB_PERMITIR_CLAVE_PUBLICA` sea `true`, y sigue pidiendo TLS con certificado válido.
 - [x] Dado mysql2 3.26 o superior y un MySQL sin TLS recién reiniciado, cuando corro `test:e2e` y `test:e2e:utc`, entonces la preparación de la base (`test/global-setup-e2e.ts`) y la app se conectan, y pasan todos los tests.
-- [ ] Dado un PR con mysql2 3.26 o superior, cuando corre el CI, entonces `verificar` queda en verde, sin secretos nuevos.
+- [x] Dado un PR con mysql2 3.26 o superior, cuando corre el CI, entonces `verificar` queda en verde, sin secretos nuevos. *(PR #20, 2026-12-31: 160 + 3 tests.)*
 
 ### Plan
 1. `src/opciones-base-datos.ts`: leer la variable, con tests unitarios primero (`src/opciones-base-datos.spec.ts`). TypeORM no conoce esta opción, así que se le pasa a mysql2 dentro de `extra`.
@@ -123,11 +123,12 @@ Como desarrollador, quiero que el backend local y los e2e puedan conectarse al M
 - Con MySQL recién reiniciado: `test:e2e` 160 de 160 y `test:e2e:utc` 3 de 3.
 - Rojos reales: sin la opción, `test/global-setup-e2e.ts` no conecta. Con la opción solo ahí y no en la app, `test/app.e2e-spec.ts` falla con el mismo error. Hacen falta las dos.
 
-### Verificación (después de unir)
-- [ ] El `.env` local tiene `DB_PERMITIR_CLAVE_PUBLICA=true` (lo agrega Randy) y `npm run start:dev` conecta con el MySQL de Docker recién reiniciado.
-- [ ] En Render, la variable **no** está definida y `DB_SSL` sigue en `true`.
-- [ ] El log de Render muestra que el backend conecta a TiDB con el mysql2 nuevo (los e2e no prueban la conexión con TLS).
-- [ ] Comentar `@dependabot rebase` en el PR #19 y revisar que `verificar` pase con las demás actualizaciones.
+### Verificación (después de unir, 2026-12-31, Randy)
+- [x] El `.env` local tiene `DB_PERMITIR_CLAVE_PUBLICA=true` y el backend local funciona.
+- [x] En Render, la variable **no** está definida y `DB_SSL` sigue en `true` (confirmado por Randy en el panel).
+- [x] Render conecta a TiDB con mysql2 3.27.0 (los e2e no prueban la conexión con TLS).
+- [x] Las demás actualizaciones pasan `verificar`: Dependabot cerró el PR #19 y lo reemplazó por el #21 (24 actualizaciones), unido en verde con 160 + 3 tests.
+- [x] Demo probada en producción después del #21: login; en Mis archivos, subir, borrar y rechazo de un `.txt`; reserva y pastillero.
 
 ### Fuera de alcance
 - Usar TLS en el MySQL de Docker o de CI.
@@ -143,3 +144,4 @@ Como desarrollador, quiero que el backend local y los e2e puedan conectarse al M
   - NestJS 12 viene en formato ESM y Jest, como está configurado, no lo carga: las 25 suites e2e fallan antes de correr un test (PR #12 y #16). Primero hay que adaptar Jest a ESM.
   - `ts-loader` 10 exige TypeScript 7.1.2 o superior, y hoy se usa la 5.9 (PR #13). Antes, revisar que `@nestjs/cli`, `ts-jest` y `typescript-eslint` acepten TypeScript 7.
   - Mientras tanto, `.github/dependabot.yml` ignora las versiones mayores de `@nestjs/*` y `ts-loader`, y `@nestjs/mapped-types` queda en `^2.1.0` (antes `*`, que dejaba entrar la 12). Al empezar la migración, quitar esas reglas.
+- **El test de agenda-renovación puede fallar por tiempo con el equipo cargado** (anotado el 2026-12-31). Falló una vez en local: "con la agenda demo solo hasta mañana, al arrancar cada médico demo queda con 12 horarios por día..." (`test/agenda-renovacion.e2e-spec.ts`) superó su límite de 60 segundos. El equipo tenía una carga cercana a 15 y la suite tardó 318 segundos en vez de unos 100. Al bajar la carga, sin cambiar nada, pasó el archivo solo (15 de 15) y la suite completa (160 de 160). En CI no ha pasado. Si se repite con el equipo tranquilo, revisar qué parte del test es lenta antes de subir el límite.
