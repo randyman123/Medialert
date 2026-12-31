@@ -9,7 +9,7 @@
 - **07a · El check de CI corre en cada PR y en cada push a main** (workflow + `.nvmrc` + sección en `CLAUDE.md`; ✅ terminada el 2026-12-27, PR #7).
 - **07b · No se puede unir a main si el check falla** (ruleset, configurado a mano en GitHub + checklist; ✅ terminada el 2026-12-27).
 - **07c · Dependabot propone actualizaciones** (configuración + ajustes del repo; configuración lista el 2026-12-27, falta verificar tras unir).
-- **07d · Permitir que los tests se conecten a MySQL sin TLS con mysql2 3.26+** (variable nueva + tests; aprobada el 2026-12-31, en curso). Decisiones: mysql2 sube a `^3.27.0` en la misma rama; en `ci.yml` basta un comentario; con `DB_SSL=true` la opción no se activa nunca.
+- **07d · Permitir que los tests se conecten a MySQL sin TLS con mysql2 3.26+** (variable nueva + tests; aprobada el 2026-12-31; código y tests listos el 2026-12-31, falta ver `verificar` en verde en el PR y verificar tras unir). Decisiones: mysql2 sube a `^3.27.0` en la misma rama; en `ci.yml` basta un comentario; con `DB_SSL=true` la opción no se activa nunca.
 
 ---
 
@@ -99,11 +99,11 @@ Como desarrollador, quiero que el backend local y los e2e puedan conectarse al M
 - El riesgo de activarla: sin TLS, alguien en medio de la red podría entregar su propia clave y obtener la contraseña de la base. En `localhost` se acepta; en producción, no.
 
 ### Criterios de aceptación
-- [ ] Dado que `DB_PERMITIR_CLAVE_PUBLICA` no está definida, cuando el backend arma la conexión, entonces no incluye `allowPublicKeyRetrieval` (igual que hoy).
-- [ ] Dado `DB_PERMITIR_CLAVE_PUBLICA=true` y sin `DB_SSL=true`, cuando el backend arma la conexión, entonces incluye `allowPublicKeyRetrieval: true`.
-- [ ] Dado un valor distinto del texto exacto `true` (`TRUE`, `1`, `false`, vacío), cuando el backend arma la conexión, entonces no la incluye.
-- [ ] Dado `DB_SSL=true`, cuando el backend arma la conexión, entonces no la incluye, aunque `DB_PERMITIR_CLAVE_PUBLICA` sea `true`, y sigue pidiendo TLS con certificado válido.
-- [ ] Dado mysql2 3.26 o superior y un MySQL sin TLS recién reiniciado, cuando corro `test:e2e` y `test:e2e:utc`, entonces la preparación de la base (`test/global-setup-e2e.ts`) y la app se conectan, y pasan todos los tests.
+- [x] Dado que `DB_PERMITIR_CLAVE_PUBLICA` no está definida, cuando el backend arma la conexión, entonces no incluye `allowPublicKeyRetrieval` (igual que hoy).
+- [x] Dado `DB_PERMITIR_CLAVE_PUBLICA=true` y sin `DB_SSL=true`, cuando el backend arma la conexión, entonces incluye `allowPublicKeyRetrieval: true`.
+- [x] Dado un valor distinto del texto exacto `true` (`TRUE`, `1`, `false`, vacío), cuando el backend arma la conexión, entonces no la incluye.
+- [x] Dado `DB_SSL=true`, cuando el backend arma la conexión, entonces no la incluye, aunque `DB_PERMITIR_CLAVE_PUBLICA` sea `true`, y sigue pidiendo TLS con certificado válido.
+- [x] Dado mysql2 3.26 o superior y un MySQL sin TLS recién reiniciado, cuando corro `test:e2e` y `test:e2e:utc`, entonces la preparación de la base (`test/global-setup-e2e.ts`) y la app se conectan, y pasan todos los tests.
 - [ ] Dado un PR con mysql2 3.26 o superior, cuando corre el CI, entonces `verificar` queda en verde, sin secretos nuevos.
 
 ### Plan
@@ -117,6 +117,11 @@ Como desarrollador, quiero que el backend local y los e2e puedan conectarse al M
 ### Ojo al probar
 - MySQL recuerda en memoria a los usuarios que ya entraron (caché de `caching_sha2_password`) y a esos no les pide la clave pública. Por eso los e2e pueden pasar en local aunque falte la opción. Para ver el rojo y el verde de verdad, hay que reiniciar antes el MySQL de Docker.
 - Lo mismo puede tapar un olvido en `test/global-setup-e2e.ts` en CI: el chequeo de salud del MySQL de servicio ya entra como root antes de los tests.
+
+### Resultado (2026-12-31, en local)
+- Unitarios de `src/opciones-base-datos.spec.ts`: 11 de 11. El criterio 1 lo cubre el test que ya existía ("sin DB_SSL, arma la conexión como hoy y sin ssl").
+- Con MySQL recién reiniciado: `test:e2e` 160 de 160 y `test:e2e:utc` 3 de 3.
+- Rojos reales: sin la opción, `test/global-setup-e2e.ts` no conecta. Con la opción solo ahí y no en la app, `test/app.e2e-spec.ts` falla con el mismo error. Hacen falta las dos.
 
 ### Verificación (después de unir)
 - [ ] El `.env` local tiene `DB_PERMITIR_CLAVE_PUBLICA=true` (lo agrega Randy) y `npm run start:dev` conecta con el MySQL de Docker recién reiniciado.

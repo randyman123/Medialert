@@ -232,3 +232,7 @@ Hallazgos del code review de la historia 04 (2026-12-22, rama `fix/demo-segura`,
 Pendientes anotados en la historia 05 (2026-12-23, rama `fix/demo-segura`):
 
 1. 🟡 **Los 20 specs unitarios generados por `nest g` siguen fallando.** `npm test` da hoy 20 suites que fallan y 4 que pasan (18 tests fallidos de 32). Pasan `app.controller.spec`, `usuarios.controller.spec`, `aws/s3.service.spec` y `opciones-base-datos.spec` (05a). Los que fallan son los "should be defined" sin mocks de §4, así que `npm test` nunca sale en verde y un fallo nuevo se esconde entre ellos. Arreglo propuesto: borrarlos o arreglarlos (agregar los mocks), en una historia aparte. Es el punto 1 de "Qué falta" en §4.
+
+Pendientes anotados durante la historia 07d (2026-12-31, rama `chore/mysql-clave-publica`):
+
+1. 🟢 **El mensaje de `test/global-setup-e2e.ts` despista cuando falla la autenticación.** Ante cualquier error de conexión pregunta "¿Está corriendo "docker compose up -d"?", aunque MySQL esté arriba y el problema sea el login (contraseña de root equivocada o, como en la 07d, la clave pública no permitida). La causa real sí aparece, pero al final, en "Detalle". Arreglo propuesto: hacer esa pregunta solo si nadie responde en el puerto (`ECONNREFUSED`) y, en los demás casos, mostrar primero la causa.

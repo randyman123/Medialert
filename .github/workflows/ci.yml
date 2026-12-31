@@ -18,6 +18,9 @@ jobs:
     timeout-minutes: 20
 
     services:
+      # Sin TLS: mysql2 3.26+ solo se conecta si se permite pedir la clave
+      # pública (DB_PERMITIR_CLAVE_PUBLICA). La fija test/e2e-env.ts, que pisa
+      # lo que venga de aquí, así que no hace falta declararla (historia 07d).
       mysql:
         image: mysql:8.0
         env:
