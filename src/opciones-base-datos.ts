@@ -4,6 +4,8 @@ import { TypeOrmModuleOptions } from '@nestjs/typeorm';
 export function crearOpcionesBaseDatos(
   cfg: ConfigService,
 ): TypeOrmModuleOptions {
+  const usaSsl = cfg.get<string>('DB_SSL') === 'true';
+
   return {
     type: 'mysql',
     host: cfg.get<string>('DB_HOST'),
@@ -17,8 +19,14 @@ export function crearOpcionesBaseDatos(
     // Todo en UTC: los DEFAULT CURRENT_TIMESTAMP de la base (UTC en TiDB y en
     // Docker) y las fechas que escribe el backend quedan en la misma zona.
     timezone: 'Z',
-    ...(cfg.get<string>('DB_SSL') === 'true' && {
+    ...(usaSsl && {
       ssl: { minVersion: 'TLSv1.2', rejectUnauthorized: true },
     }),
+    // Solo para el MySQL de Docker y de CI, que no usan TLS (nunca en Render).
+    // Con SSL no se activa, aunque la variable esté en "true".
+    ...(!usaSsl &&
+      cfg.get<string>('DB_PERMITIR_CLAVE_PUBLICA') === 'true' && {
+        extra: { allowPublicKeyRetrieval: true },
+      }),
   };
 }
