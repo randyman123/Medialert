@@ -20,5 +20,9 @@ export function crearOpcionesBaseDatos(
     ...(cfg.get<string>('DB_SSL') === 'true' && {
       ssl: { minVersion: 'TLSv1.2', rejectUnauthorized: true },
     }),
+    // Solo para el MySQL de Docker y de CI, que no usan TLS (nunca en Render)
+    ...(cfg.get<string>('DB_PERMITIR_CLAVE_PUBLICA') === 'true' && {
+      extra: { allowPublicKeyRetrieval: true },
+    }),
   };
 }
